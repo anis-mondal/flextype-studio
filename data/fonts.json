@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 5,
   "fonts": [
     {
       "id": "google-sans-flex",
@@ -282,6 +282,334 @@
         "wdth": {
           "min": 75.0,
           "max": 100.0,
+          "default": 100.0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "open-sans",
+      "name": "Open Sans",
+      "family": "\"Open Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/open-sans.ttf",
+      "axes": {
+        "wght": {
+          "min": 300.0,
+          "max": 800.0,
+          "default": 450,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75.0,
+          "max": 100.0,
+          "default": 100.0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "dm-sans",
+      "name": "DM Sans",
+      "family": "\"DM Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/dm-sans.ttf",
+      "axes": {
+        "opsz": {
+          "min": 9.0,
+          "max": 40.0,
+          "default": 9.0,
+          "step": 1
+        },
+        "wght": {
+          "min": 100.0,
+          "max": 1000.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "fredoka",
+      "name": "Fredoka",
+      "family": "\"Fredoka\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/fredoka.ttf",
+      "axes": {
+        "wght": {
+          "min": 300.0,
+          "max": 700.0,
+          "default": 450,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75.0,
+          "max": 125.0,
+          "default": 100.0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "archivo",
+      "name": "Archivo",
+      "family": "\"Archivo\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/archivo.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        },
+        "wdth": {
+          "min": 62.0,
+          "max": 125.0,
+          "default": 100.0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "outfit",
+      "name": "Outfit",
+      "family": "\"Outfit\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/outfit.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "nunito",
+      "name": "Nunito",
+      "family": "\"Nunito\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/nunito.ttf",
+      "axes": {
+        "wght": {
+          "min": 200.0,
+          "max": 1000.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "space-grotesk",
+      "name": "Space Grotesk",
+      "family": "\"Space Grotesk\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/space-grotesk.ttf",
+      "axes": {
+        "wght": {
+          "min": 300.0,
+          "max": 700.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "rubik",
+      "name": "Rubik",
+      "family": "\"Rubik\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/rubik.ttf",
+      "axes": {
+        "wght": {
+          "min": 300.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "jetbrains-mono",
+      "name": "JetBrains Mono",
+      "family": "\"JetBrains Mono\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/jetbrains-mono.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 800.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "inconsolata",
+      "name": "Inconsolata",
+      "family": "\"Inconsolata\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/inconsolata.ttf",
+      "axes": {
+        "wght": {
+          "min": 200.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        },
+        "wdth": {
+          "min": 50.0,
+          "max": 200.0,
+          "default": 100.0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "source-serif-4",
+      "name": "Source Serif 4",
+      "family": "\"Source Serif 4\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/source-serif-4.ttf",
+      "axes": {
+        "wght": {
+          "min": 200.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        },
+        "opsz": {
+          "min": 8.0,
+          "max": 60.0,
+          "default": 20.0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "playfair-display",
+      "name": "Playfair Display",
+      "family": "\"Playfair Display\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/playfair-display.ttf",
+      "axes": {
+        "wght": {
+          "min": 400.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "montserrat",
+      "name": "Montserrat",
+      "family": "\"Montserrat\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/montserrat.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "lexend",
+      "name": "Lexend",
+      "family": "\"Lexend\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/lexend.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "manrope",
+      "name": "Manrope",
+      "family": "\"Manrope\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/manrope.ttf",
+      "axes": {
+        "wght": {
+          "min": 200.0,
+          "max": 800.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "work-sans",
+      "name": "Work Sans",
+      "family": "\"Work Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/work-sans.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "syne",
+      "name": "Syne",
+      "family": "\"Syne\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/syne.ttf",
+      "axes": {
+        "wght": {
+          "min": 400.0,
+          "max": 800.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "geist",
+      "name": "Geist",
+      "family": "\"Geist\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/geist.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "noto-sans-bengali",
+      "name": "Noto Sans Bengali",
+      "family": "\"Noto Sans Bengali\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/noto-sans-bengali.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        },
+        "wdth": {
+          "min": 62.5,
+          "max": 100.0,
+          "default": 100.0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "anek-bangla",
+      "name": "Anek Bangla",
+      "family": "\"Anek Bangla\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/anek-bangla.ttf",
+      "axes": {
+        "wght": {
+          "min": 100.0,
+          "max": 800.0,
+          "default": 450,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75.0,
+          "max": 125.0,
           "default": 100.0,
           "step": 1
         }
