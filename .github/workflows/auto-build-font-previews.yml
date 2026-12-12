@@ -1,0 +1,229 @@
+name: Auto-Build Missing Font WOFF2 Previews
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "assets/fonts/*.ttf"
+      - "assets/fonts/*.otf"
+      - "data/fonts.json"
+  workflow_run:
+    workflows:
+      - "Auto-Register Uploaded Variable Fonts"
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-font-previews
+  cancel-in-progress: false
+
+jobs:
+  build-missing-woff2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install fontTools and Brotli
+        run: |
+          python -m pip install --upgrade pip fonttools brotli
+
+      - name: Generate missing WOFF2 previews and update data/font-previews.json
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          from fontTools.ttLib import TTFont
+          from fontTools.subset import Subsetter, Options
+          from fontTools.varLib.instancer import instantiateVariableFont
+
+          FONTS_DIR = "assets/fonts"
+          DATA_PATH = "data/fonts.json"
+          PREVIEW_DIR = "assets/fonts/previews"
+          MAP_PATH = "data/font-previews.json"
+          os.makedirs(PREVIEW_DIR, exist_ok=True)
+
+          def norm_key(text):
+              return re.sub(r"[^a-z0-9]+", "", str(text or "").lower())
+
+          def safe_slug(text):
+              return re.sub(r"[^a-z0-9]+", "-", str(text or "").lower()).strip("-") or "font"
+
+          def get_name_record(tt, name_id):
+              if "name" not in tt:
+                  return None
+              for pid, eid, lid in [(3, 1, 0x0409), (1, 0, 0)]:
+                  rec = tt["name"].getName(name_id, pid, eid, lid)
+                  if rec and rec.toUnicode().strip():
+                      return rec.toUnicode().strip()
+              for rec in tt["name"].names:
+                  if rec.nameID == name_id:
+                      try:
+                          txt = rec.toUnicode().strip()
+                          if txt:
+                              return txt
+                      except Exception:
+                          pass
+              return None
+
+          def extract_font_name(tt, filename):
+              for nid in (16, 1, 4):
+                  val = get_name_record(tt, nid)
+                  if val:
+                      return re.sub(r"\s+", " ", val).strip()
+              stem = os.path.splitext(filename)[0]
+              stem = re.sub(r"\[[^\]]*\]", "", stem)
+              return re.sub(r"[-_]+", " ", stem).strip() or filename
+
+          # Load existing preview map so nothing valid is lost
+          preview_map = {}
+          if os.path.exists(MAP_PATH):
+              try:
+                  with open(MAP_PATH, "r", encoding="utf-8") as f:
+                      loaded_map = json.load(f)
+                  if isinstance(loaded_map, dict):
+                      for k, v in loaded_map.items():
+                          if isinstance(v, dict) and v.get("url") and os.path.exists(v["url"]):
+                              preview_map[k] = v
+              except Exception:
+                  preview_map = {}
+
+          # Collect fonts from data/fonts.json
+          targets = []
+          seen_files = set()
+
+          if os.path.exists(DATA_PATH):
+              with open(DATA_PATH, "r", encoding="utf-8") as f:
+                  raw_data = json.load(f)
+              if isinstance(raw_data, list):
+                  fonts_list = raw_data
+              elif isinstance(raw_data, dict):
+                  wrapper_key = "fonts" if isinstance(raw_data.get("fonts"), list) else next(
+                      (k for k, v in raw_data.items() if isinstance(v, list)), None
+                  )
+                  fonts_list = raw_data[wrapper_key] if wrapper_key else []
+              else:
+                  fonts_list = []
+
+              for item in fonts_list:
+                  if not isinstance(item, dict):
+                      continue
+                  name = str(item.get("name") or "").strip()
+                  fpath = os.path.normpath(str(item.get("file") or "")).replace("\\", "/").lstrip("./")
+                  fid = safe_slug(item.get("id") or name)
+                  if name and fpath and os.path.exists(fpath):
+                      targets.append((fid, name, fpath))
+                      seen_files.add(fpath.lower())
+
+          # Also check newly uploaded fonts in assets/fonts/ not yet written to data/fonts.json
+          if os.path.isdir(FONTS_DIR):
+              for fname in sorted(os.listdir(FONTS_DIR)):
+                  if not fname.lower().endswith((".ttf", ".otf")):
+                      continue
+                  fpath = f"{FONTS_DIR}/{fname}"
+                  if fpath.lower() in seen_files or not os.path.isfile(fpath):
+                      continue
+                  try:
+                      tt = TTFont(fpath, lazy=True)
+                      if "fvar" not in tt or not tt["fvar"].axes:
+                          tt.close()
+                          continue
+                      name = extract_font_name(tt, fname)
+                      tt.close()
+                      fid = safe_slug(name)
+                      targets.append((fid, name, fpath))
+                      seen_files.add(fpath.lower())
+                  except Exception:
+                      continue
+
+          generated = 0
+          reused = 0
+
+          for fid, name, fpath in targets:
+              key = norm_key(name)
+              out_rel = f"{PREVIEW_DIR}/{fid}.woff2"
+
+              # Skip if WOFF2 preview already exists
+              if os.path.exists(out_rel) and os.path.getsize(out_rel) > 200:
+                  preview_map[key] = {"id": fid, "url": out_rel}
+                  reused += 1
+                  continue
+
+              try:
+                  tt = TTFont(fpath)
+
+                  cmap = tt.getBestCmap() or {}
+                  name_chars = [ch for ch in name if not ch.isspace()]
+                  matched = sum(1 for ch in name_chars if ord(ch) in cmap)
+                  if name_chars and matched < max(1, len(name_chars) // 2):
+                      tt.close()
+                      print(f"Skipping {name}: missing glyphs for display name")
+                      continue
+
+                  work_font = tt
+                  if "fvar" in tt and tt["fvar"].axes:
+                      try:
+                          defaults = {ax.axisTag: ax.defaultValue for ax in tt["fvar"].axes}
+                          work_font = instantiateVariableFont(tt, defaults, inplace=False)
+                      except Exception:
+                          work_font = tt
+
+                  opts = Options()
+                  opts.flavor = "woff2"
+                  opts.layout_features = ["kern", "liga", "ccmp", "mark", "mkmk"]
+                  opts.hinting = False
+                  opts.desubroutinize = False
+
+                  subsetter = Subsetter(options=opts)
+                  subsetter.populate(text=name + " ")
+                  subsetter.subset(work_font)
+
+                  work_font.flavor = "woff2"
+                  work_font.save(out_rel)
+
+                  if work_font is not tt:
+                      work_font.close()
+                  tt.close()
+
+                  size_kb = os.path.getsize(out_rel) / 1024.0
+                  preview_map[key] = {"id": fid, "url": out_rel}
+                  generated += 1
+                  print(f"Created WOFF2 preview: {name} -> {out_rel} ({size_kb:.1f} KB)")
+              except Exception as err:
+                  print(f"Warning: failed building preview for {name}: {err}")
+
+          with open(MAP_PATH, "w", encoding="utf-8") as f:
+              json.dump(preview_map, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+
+          print(f"Done: {generated} new WOFF2 preview(s) built, {reused} existing reused.")
+
+      - name: Commit and push new WOFF2 previews safely
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fonts/previews data/font-previews.json
+          if git diff --cached --quiet; then
+            echo "No new WOFF2 previews to commit."
+            exit 0
+          fi
+          git commit -m "chore(fonts): auto-build missing WOFF2 font picker previews"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
