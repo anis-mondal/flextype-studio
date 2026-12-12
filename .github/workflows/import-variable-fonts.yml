@@ -1,4 +1,4 @@
-name: Polish FlexType UI, Drag-Drop Import & Import Style
+name: Fix Import Style Clipboard & Popup
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  patch-ui:
+  fix-import-style:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Apply targeted UI and behavior patches to index.html
+      - name: Fix Import Style clipboard reading and direct apply logic in index.html
         shell: python
         run: |
           import re
@@ -27,186 +27,120 @@ jobs:
           with open("index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          def upsert(src, start_m, end_m, block, anchor):
-              pattern = re.compile(re.escape(start_m) + r".*?" + re.escape(end_m), re.S)
-              if pattern.search(src):
-                  return pattern.sub(lambda _: block, src, count=1)
-              if anchor not in src:
-                  print(f"Anchor not found: {anchor}", file=sys.stderr)
-                  sys.exit(1)
-              return src.replace(anchor, block + "\n" + anchor, 1)
+          START_M = "/* === FLEXTYPE IMPORT STYLE FIX START === */"
+          END_M = "/* === FLEXTYPE IMPORT STYLE FIX END === */"
 
-          # 1. CSS overrides: borderless pure black/white viewer box, stacked style actions, compact import-style popup
-          polish_css = r'''/* === FLEXTYPE POLISH CSS START === */
-              .style-actions-row {
-                display: flex !important;
-                flex-direction: column !important;
-                gap: 10px !important;
-              }
-              .style-actions-row .btn {
-                width: 100%;
-              }
-              .download-grid {
-                display: flex !important;
-                flex-direction: column !important;
-                gap: 10px !important;
-              }
-              .download-grid .btn {
-                width: 100%;
-              }
-              .download-grid .btn[hidden] {
-                display: none !important;
-              }
-              .upload-pill.is-drag-over {
-                background: var(--pri-c) !important;
-                color: var(--on-pri-c) !important;
-                transform: scale(1.03);
-              }
-              /* Clean borderless Font Viewer box: pure white in light mode, pure black in dark mode */
-              .fv-dropzone {
-                border: 0 !important;
-                background: #ffffff !important;
-                border-radius: 26px !important;
-              }
-              html[data-theme="dark"] .fv-dropzone {
-                background: #000000 !important;
-              }
-              .fv-dropzone.is-over {
-                border: 0 !important;
-                background: var(--sec-c) !important;
-              }
-              /* Compact rounded Material You Import Style dialog */
-              dialog#paste-dlg {
-                max-width: min(90vw, 380px);
-              }
-              dialog#paste-dlg .dlg-inner {
-                border-radius: 30px;
-                padding: 20px;
-                gap: 12px;
-              }
-              dialog#paste-dlg .paste-area {
-                min-height: 82px;
-                border-radius: 20px;
-              }
-              /* === FLEXTYPE POLISH CSS END === */'''
-
-          # 2. Style actions: Copy Style -> Import Style (right below) -> Reset Font Defaults
-          style_row_html = r'''<!-- === STYLE ACTION ROW START === -->
-                <div class="style-actions-row">
-                  <button class="btn btn-fill" id="copy-style-btn" type="button">
-                    <svg class="svg-ic"><use href="#ic-copy"/></svg>
-                    <span>Copy Style</span>
-                  </button>
-                  <button class="btn btn-tonal" id="import-style-btn" type="button">
-                    <svg class="svg-ic"><use href="#ic-paste"/></svg>
-                    <span>Import Style</span>
-                  </button>
-                  <button class="btn btn-ter" id="reset-btn" type="button">Reset Font Defaults</button>
-                </div>
-                <!-- === STYLE ACTION ROW END === -->'''
-
-          # 3. Compact Material You Import Style dialog copy
-          paste_dlg_html = r'''<!-- === PASTE DIALOG HTML START === -->
-            <dialog class="m3-dialog" id="paste-dlg" aria-labelledby="paste-dlg-h">
-              <div class="dlg-inner">
-                <button class="dlg-close" type="button" data-close aria-label="Close">
-                  <svg class="svg-ic"><use href="#ic-close"/></svg>
-                </button>
-                <h3 id="paste-dlg-h">Import Style</h3>
-                <p class="muted">Paste or enter your FlexType style code below.</p>
-                <textarea class="paste-area" id="paste-style-text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="FLEXTYPE_STYLE|..."></textarea>
-                <button class="btn btn-fill btn-block" id="apply-pasted-style" type="button">Import Style</button>
-              </div>
-            </dialog>
-
-            <div class="ok-toast" id="ok-toast" role="status" aria-live="polite"></div>
-            <!-- === PASTE DIALOG HTML END === -->'''
-
-          # 4. JS for: Drag-and-Drop on Import Font button, Import Style + auto-keyboard + Back button close, Dynamic OTF button
-          polish_js = r'''/* === FLEXTYPE POLISH JS START === */
+          fix_js = r'''/* === FLEXTYPE IMPORT STYLE FIX START === */
                 (() => {
-                  /* A. Drag & Drop directly onto Import Font (.ttf / .otf) button & top font bar */
-                  const localInput = document.getElementById('local-font-input');
-                  const uploadBtn = localInput ? localInput.closest('.upload-pill') : null;
-                  const fontBar = document.getElementById('font-bar-card');
+                  const okToast = document.getElementById('ok-toast');
+                  const pasteDlg = document.getElementById('paste-dlg');
+                  const pasteText = document.getElementById('paste-style-text');
+                  let okTimer = 0;
+                  let modalHistoryPushed = false;
 
-                  function extractDroppedFile(dt) {
-                    if (!dt) return null;
-                    if (dt.files && dt.files.length) return dt.files[0];
-                    if (dt.items && dt.items.length) {
-                      for (const item of dt.items) {
-                        if (item.kind === 'file') {
-                          const f = item.getAsFile();
-                          if (f) return f;
+                  function showSuccess(msg) {
+                    if (!okToast) return;
+                    clearTimeout(okTimer);
+                    okToast.textContent = msg;
+                    okToast.classList.add('is-shown');
+                    triggerHaptic(8, 0);
+                    okTimer = setTimeout(() => okToast.classList.remove('is-shown'), 3200);
+                  }
+
+                  function resetButton(id) {
+                    const oldEl = document.getElementById(id);
+                    if (!oldEl || !oldEl.parentNode) return oldEl;
+                    const fresh = oldEl.cloneNode(true);
+                    oldEl.parentNode.replaceChild(fresh, oldEl);
+                    return fresh;
+                  }
+
+                  function normalizeFontName(name) {
+                    return String(name || '').replace(/\s*\(Imported\)$/i, '').trim().toLowerCase();
+                  }
+
+                  function buildStyleCode() {
+                    const isLocal = String(currentFont.id || '').startsWith('local-');
+                    const payload = {
+                      v: 1,
+                      id: currentFont.id,
+                      name: currentFont.name.replace(/\s*\(Imported\)$/i, '').trim(),
+                      isLocal: isLocal,
+                      size: baseSize,
+                      axes: values
+                    };
+                    return 'FLEXTYPE_STYLE|' + JSON.stringify(payload);
+                  }
+
+                  function parseStyleCode(raw) {
+                    const txt = String(raw || '').trim();
+                    if (!txt) return null;
+                    const idx = txt.indexOf('FLEXTYPE_STYLE|');
+                    const jsonStr = idx !== -1 ? txt.slice(idx + 'FLEXTYPE_STYLE|'.length).trim() : txt;
+                    try {
+                      const obj = JSON.parse(jsonStr);
+                      if (!obj || typeof obj !== 'object' || !obj.axes || typeof obj.axes !== 'object') return null;
+                      return obj;
+                    } catch {
+                      return null;
+                    }
+                  }
+
+                  async function applyStyleDirect(payload) {
+                    const targetNorm = normalizeFontName(payload.name);
+                    let match = FONTS.find(f => f.id === payload.id);
+                    if (!match && targetNorm) {
+                      match = FONTS.find(f => normalizeFontName(f.name) === targetNorm);
+                    }
+
+                    if (!match) {
+                      const label = payload.name || 'this custom font';
+                      if (payload.isLocal) {
+                        showWarning(
+                          'Import Custom Font First',
+                          'Please import "' + label + '" using "Import Font (.ttf / .otf)" first, then import this style.'
+                        );
+                      } else {
+                        showWarning(
+                          'Font Not Found',
+                          '"' + label + '" is not available here. Import its variable font file first.'
+                        );
+                      }
+                      return false;
+                    }
+
+                    currentFont = match;
+                    await ensureFontLoaded(currentFont);
+                    resetValues();
+
+                    if (typeof payload.size === 'number' && !Number.isNaN(payload.size)) {
+                      baseSize = Math.max(11, Math.min(22, payload.size));
+                    }
+                    for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
+                      if (payload.axes && payload.axes[tag] !== undefined) {
+                        const num = Number(payload.axes[tag]);
+                        if (!Number.isNaN(num)) {
+                          values[tag] = Math.max(cfg.min, Math.min(cfg.max, num));
                         }
                       }
                     }
-                    return null;
+
+                    renderFontDialogList();
+                    renderSliders();
+                    showSuccess('Applied style for ' + currentFont.name);
+                    return true;
                   }
 
-                  function feedFileToImporter(file) {
-                    if (!file || !localInput) return;
-                    try {
-                      const dt = new DataTransfer();
-                      dt.items.add(file);
-                      localInput.files = dt.files;
-                      localInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    } catch {
-                      showWarning('Drop Failed', 'Could not read dropped file. Please tap "Import Font (.ttf / .otf)".');
-                    }
-                  }
-
-                  // Prevent browser from navigating away when dropping a font file
-                  ['dragover', 'drop'].forEach(ev => {
-                    window.addEventListener(ev, (e) => {
-                      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
-                        e.preventDefault();
-                      }
-                    });
-                  });
-
-                  [uploadBtn, fontBar].filter(Boolean).forEach((zone) => {
-                    zone.addEventListener('dragenter', (e) => {
-                      e.preventDefault();
-                      if (uploadBtn) uploadBtn.classList.add('is-drag-over');
-                    });
-                    zone.addEventListener('dragover', (e) => {
-                      e.preventDefault();
-                      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-                      if (uploadBtn) uploadBtn.classList.add('is-drag-over');
-                    });
-                    zone.addEventListener('dragleave', (e) => {
-                      if (!zone.contains(e.relatedTarget) && uploadBtn) {
-                        uploadBtn.classList.remove('is-drag-over');
-                      }
-                    });
-                    zone.addEventListener('drop', (e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (uploadBtn) uploadBtn.classList.remove('is-drag-over');
-                      const file = extractDroppedFile(e.dataTransfer);
-                      if (file) feedFileToImporter(file);
-                    });
-                  });
-
-                  /* B. Import Style button below Copy Style + Auto-Keyboard Popup + Back Button Close */
-                  const importStyleBtn = document.getElementById('import-style-btn');
-                  const pasteDlg = document.getElementById('paste-dlg');
-                  const pasteText = document.getElementById('paste-style-text');
-                  const applyPasteBtn = document.getElementById('apply-pasted-style');
-                  let pushedHistory = false;
-
-                  function openImportPopupWithKeyboard(prefill = '') {
+                  function openManualImportPopup(prefill) {
                     if (!pasteDlg || !pasteText) return;
-                    pasteText.value = prefill;
+                    pasteText.value = prefill || '';
                     if (!pasteDlg.open) {
                       pasteDlg.showModal();
                       try {
-                        history.pushState({ flexImportStyleModal: true }, '');
-                        pushedHistory = true;
+                        history.pushState({ flexStylePopup: true }, '');
+                        modalHistoryPushed = true;
                       } catch {}
                     }
-                    // Focus synchronously + next frame so mobile virtual keyboard opens reliably
                     pasteText.focus();
                     requestAnimationFrame(() => {
                       pasteText.focus();
@@ -214,125 +148,127 @@ jobs:
                     });
                   }
 
-                  function closeImportPopup(fromPopstate = false) {
-                    if (pasteDlg && pasteDlg.open) pasteDlg.close();
-                    if (!fromPopstate && pushedHistory) {
-                      pushedHistory = false;
-                      try { history.back(); } catch {}
-                    } else if (fromPopstate) {
-                      pushedHistory = false;
+                  function closeManualImportPopup(fromBack) {
+                    if (pasteDlg && pasteDlg.open) {
+                      pasteDlg.close();
+                    }
+                    if (!fromBack && modalHistoryPushed) {
+                      modalHistoryPushed = false;
+                      if (history.state && history.state.flexStylePopup) {
+                        try { history.back(); } catch {}
+                      }
+                    } else if (fromBack) {
+                      modalHistoryPushed = false;
                     }
                   }
 
                   window.addEventListener('popstate', () => {
-                    if (pasteDlg && pasteDlg.open) closeImportPopup(true);
+                    if (pasteDlg && pasteDlg.open) {
+                      closeManualImportPopup(true);
+                    }
                   });
 
+                  // Rebind all style buttons cleanly so no stale listeners interfere
+                  const copyBtn = resetButton('copy-style-btn');
+                  const importBtn = resetButton('import-style-btn');
+                  const topPasteBtn = resetButton('paste-style-btn');
+                  const applyModalBtn = resetButton('apply-pasted-style');
+
                   if (pasteDlg) {
-                    const closeBtn = pasteDlg.querySelector('[data-close]');
-                    if (closeBtn) {
-                      closeBtn.addEventListener('click', (e) => {
-                        e.stopImmediatePropagation();
-                        closeImportPopup(false);
-                      }, true);
+                    const oldClose = pasteDlg.querySelector('[data-close]');
+                    if (oldClose && oldClose.parentNode) {
+                      const freshClose = oldClose.cloneNode(true);
+                      oldClose.parentNode.replaceChild(freshClose, oldClose);
+                      freshClose.addEventListener('click', () => closeManualImportPopup(false));
                     }
                     pasteDlg.addEventListener('cancel', (e) => {
                       e.preventDefault();
-                      closeImportPopup(false);
+                      closeManualImportPopup(false);
                     });
                     pasteDlg.addEventListener('click', (e) => {
-                      if (e.target === pasteDlg) {
-                        e.stopImmediatePropagation();
-                        closeImportPopup(false);
-                      }
-                    }, true);
+                      if (e.target === pasteDlg) closeManualImportPopup(false);
+                    });
                   }
 
-                  function parseStyleQuick(raw) {
-                    const txt = String(raw || '').trim();
-                    if (!txt) return null;
-                    const jsonStr = txt.startsWith('FLEXTYPE_STYLE|') ? txt.slice('FLEXTYPE_STYLE|'.length) : txt;
-                    try {
-                      const obj = JSON.parse(jsonStr);
-                      if (!obj || typeof obj !== 'object' || !obj.axes) return null;
-                      return obj;
-                    } catch {
-                      return null;
-                    }
-                  }
-
-                  if (importStyleBtn) {
-                    importStyleBtn.addEventListener('click', async () => {
-                      let clip = '';
+                  if (copyBtn) {
+                    copyBtn.addEventListener('click', async () => {
+                      const code = buildStyleCode();
                       try {
-                        if (navigator.clipboard && navigator.clipboard.readText) {
-                          clip = await navigator.clipboard.readText();
-                        }
-                      } catch {}
+                        await navigator.clipboard.writeText(code);
+                        showSuccess('Style copied! Tap Import Style anytime to restore.');
+                      } catch {
+                        openManualImportPopup(code);
+                        pasteText.select();
+                        showSuccess('Copy the style text from the box.');
+                      }
+                    });
+                  }
 
-                      const parsed = parseStyleQuick(clip);
-                      if (parsed && pasteText && applyPasteBtn) {
-                        pasteText.value = clip.trim();
-                        applyPasteBtn.click();
+                  async function handleImportStyleClick() {
+                    let clip = '';
+                    let readFailed = false;
+                    try {
+                      if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+                        clip = await navigator.clipboard.readText();
+                      } else {
+                        readFailed = true;
+                      }
+                    } catch {
+                      readFailed = true;
+                    }
+
+                    const parsed = parseStyleCode(clip);
+                    if (parsed) {
+                      await applyStyleDirect(parsed);
+                      return;
+                    }
+
+                    if (!readFailed && clip && clip.trim()) {
+                      showWarning(
+                        'Invalid Clipboard Style',
+                        'Clipboard contains other text. Paste or type a valid FlexType style code below.'
+                      );
+                    } else {
+                      showWarning(
+                        'Paste Style Manually',
+                        'Could not find a valid style in clipboard. Paste your copied style code below.'
+                      );
+                    }
+                    openManualImportPopup('');
+                  }
+
+                  if (importBtn) importBtn.addEventListener('click', handleImportStyleClick);
+                  if (topPasteBtn) topPasteBtn.addEventListener('click', handleImportStyleClick);
+
+                  if (applyModalBtn) {
+                    applyModalBtn.addEventListener('click', async () => {
+                      const parsed = parseStyleCode(pasteText ? pasteText.value : '');
+                      if (!parsed) {
+                        showWarning('Invalid Style Code', 'Please paste a valid style text copied using "Copy Style".');
                         return;
                       }
-
-                      if (clip && clip.trim()) {
-                        showWarning(
-                          'Invalid Clipboard Text',
-                          'Clipboard contains non-style text. Paste or enter your FlexType style code in the box.'
-                        );
-                      } else {
-                        showWarning(
-                          'No Style Found in Clipboard',
-                          'Paste or type your copied FlexType style code below.'
-                        );
-                      }
-                      openImportPopupWithKeyboard('');
+                      const ok = await applyStyleDirect(parsed);
+                      if (ok) closeManualImportPopup(false);
                     });
                   }
-
-                  /* C. Dynamically show "Download Custom OTF" below "Download Custom TTF" only when OTF export is possible */
-                  const otfBtn = document.getElementById('download-instanced-otf');
-                  const activeBadge = document.getElementById('active-font-badge');
-
-                  async function syncDynamicOtfButton() {
-                    if (!otfBtn) return;
-                    try {
-                      const bytes = await fetchSourceBytes();
-                      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-                      const numTables = dv.getUint16(4, false);
-                      const tags = new Set();
-                      for (let i = 0; i < numTables; i++) {
-                        const rec = 12 + i * 16;
-                        tags.add(String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3)));
-                      }
-                      const canBuildOtf = tags.has('fvar') && (tags.has('glyf') || tags.has('CFF ') || tags.has('CFF2'));
-                      otfBtn.hidden = !canBuildOtf;
-                    } catch {
-                      otfBtn.hidden = true;
-                    }
-                  }
-
-                  if (activeBadge) {
-                    new MutationObserver(() => syncDynamicOtfButton()).observe(activeBadge, {
-                      childList: true, characterData: true, subtree: true
-                    });
-                  }
-                  setTimeout(syncDynamicOtfButton, 400);
                 })();
-                /* === FLEXTYPE POLISH JS END === */'''
+                /* === FLEXTYPE IMPORT STYLE FIX END === */'''
 
-          html = upsert(html, "/* === FLEXTYPE POLISH CSS START === */", "/* === FLEXTYPE POLISH CSS END === */", polish_css, "</style>")
-          html = upsert(html, "<!-- === STYLE ACTION ROW START === -->", "<!-- === STYLE ACTION ROW END === -->", style_row_html, "<!-- === STYLE ACTION ROW START === -->")
-          html = upsert(html, "<!-- === PASTE DIALOG HTML START === -->", "<!-- === PASTE DIALOG HTML END === -->", paste_dlg_html, "<!-- === PASTE DIALOG HTML START === -->")
-          html = upsert(html, "/* === FLEXTYPE POLISH JS START === */", "/* === FLEXTYPE POLISH JS END === */", polish_js, "boot();")
+          pattern = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
+          if pattern.search(html):
+              html = pattern.sub(lambda _: fix_js, html, count=1)
+          else:
+              anchor = "boot();"
+              if anchor not in html:
+                  print("Anchor boot(); not found in index.html", file=sys.stderr)
+                  sys.exit(1)
+              html = html.replace(anchor, fix_js + "\n" + anchor, 1)
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print("Successfully patched index.html with all requested improvements.")
+          print("Successfully patched Import Style logic in index.html.")
 
-      - name: Commit patched index.html
+      - name: Commit fixed index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -340,6 +276,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "feat: add drag-drop font import, Import Style popup with back-close, dynamic OTF button, and clean viewer box"
+            git commit -m "fix: make Import Style read clipboard and apply font styles reliably"
             git push
           fi
