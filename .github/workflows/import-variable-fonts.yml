@@ -1,4 +1,4 @@
-name: Fix Font Switching & Variable Font Loader
+name: Fix Broken UI & Fast Font Switching
 
 on:
   workflow_dispatch:
@@ -7,31 +7,58 @@ permissions:
   contents: write
 
 jobs:
-  fix-font-switching:
+  fix-ui-and-fonts:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout full history
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Patch index.html with reliable variable FontFace loader and Google Fonts fallback
+      - name: Restore clean index.html, patch font loader safely, and verify JS syntax
         shell: python
         run: |
           import re
+          import subprocess
           import sys
+          import tempfile
+
+          # 1. Restore the last known-good index.html from commit 5d2a18e
+          subprocess.run(["git", "checkout", "5d2a18e", "--", "index.html"], check=True)
 
           with open("index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          START_M = "/* === FONT SWITCHING FIX START === */"
-          END_M = "/* === FONT SWITCHING FIX END === */"
+          # 2. Safely replace the entire ensureFontLoaded function using balanced brace matching
+          sig = "async function ensureFontLoaded(fontObj)"
+          start_idx = html.find(sig)
+          if start_idx == -1:
+              print("ensureFontLoaded not found in restored index.html", file=sys.stderr)
+              sys.exit(1)
 
-          new_ensure_fn = r'''/* === FONT SWITCHING FIX START === */
-                const fontAliasMap = new Map();
+          brace_start = html.find("{", start_idx)
+          depth = 0
+          end_idx = -1
+          for i in range(brace_start, len(html)):
+              ch = html[i]
+              if ch == "{":
+                  depth += 1
+              elif ch == "}":
+                  depth -= 1
+                  if depth == 0:
+                      end_idx = i + 1
+                      break
+
+          if end_idx == -1:
+              print("Could not find closing brace for ensureFontLoaded", file=sys.stderr)
+              sys.exit(1)
+
+          new_loader = r'''const fontAliasMap = new Map();
                 const googleFallbackLinks = new Set();
 
                 function getFontAlias(fontObj) {
@@ -77,12 +104,11 @@ jobs:
                       const res = await fetch(fileUrl, { cache: 'force-cache' });
                       if (res.ok) {
                         const buf = await res.arrayBuffer();
-                        const descriptors = {
+                        const face = new FontFace(alias, buf, {
                           weight: '1 1000',
                           stretch: '25% 200%',
                           style: 'oblique -20deg 20deg'
-                        };
-                        const face = new FontFace(alias, buf, descriptors);
+                        });
                         await face.load();
                         document.fonts.add(face);
                         loaded = true;
@@ -99,49 +125,46 @@ jobs:
 
                   loadedFonts.add(fontObj.id);
                   try { await document.fonts.ready; } catch {}
-                }
-                /* === FONT SWITCHING FIX END === */'''
+                }'''
 
-          # 1. Replace existing ensureFontLoaded block or previous fix block
-          marker_pat = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
-          if marker_pat.search(html):
-              html = marker_pat.sub(lambda _: new_ensure_fn, html, count=1)
-          else:
-              old_fn_pat = re.compile(
-                  r"async function ensureFontLoaded\(fontObj\)\s*\{.*?\n\s*\}",
-                  re.S,
+          html = html[:start_idx] + new_loader + html[end_idx:]
+
+          # 3. Force font-family repaint on body & show instant loading feedback on selection
+          old_set = "rs.setProperty('--font-main', currentFont.family);"
+          if old_set in html and "document.body.style.fontFamily = currentFont.family;" not in html:
+              html = html.replace(
+                  old_set,
+                  old_set + "\n                  document.body.style.fontFamily = currentFont.family;",
+                  1,
               )
-              if not old_fn_pat.search(html):
-                  print("Could not locate ensureFontLoaded in index.html", file=sys.stderr)
-                  sys.exit(1)
-              html = old_fn_pat.sub(lambda _: new_ensure_fn, html, count=1)
 
-          # 2. Ensure applyTypographyGlobally forces font-family repaint on documentElement & body
-          old_set_font = "rs.setProperty('--font-main', currentFont.family);"
-          new_set_font = (
-              "rs.setProperty('--font-main', currentFont.family);\n"
-              "                  document.body.style.fontFamily = currentFont.family;"
-          )
-          if "document.body.style.fontFamily = currentFont.family;" not in html and old_set_font in html:
-              html = html.replace(old_set_font, new_set_font, 1)
-
-          # 3. Show brief loading feedback when picking a font in the dialog
-          old_click = "                      currentFont = f;\n                      fontDlg.close();\n                      await ensureFontLoaded(currentFont);"
-          new_click = (
+          old_pick = "                      currentFont = f;\n                      fontDlg.close();\n                      await ensureFontLoaded(currentFont);"
+          new_pick = (
               "                      currentFont = f;\n"
               "                      fontDlg.close();\n"
               "                      badgeEl.textContent = 'Loading ' + f.name + '…';\n"
               "                      pickerNameEl.textContent = f.name;\n"
               "                      await ensureFontLoaded(currentFont);"
           )
-          if "badgeEl.textContent = 'Loading ' + f.name" not in html and old_click in html:
-              html = html.replace(old_click, new_click, 1)
+          if old_pick in html:
+              html = html.replace(old_pick, new_pick, 1)
+
+          # 4. Validate every inline <script> block with Node.js before saving
+          scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S | re.I)
+          for idx, code in enumerate(scripts):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp_path = tf.name
+              res = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
+              if res.returncode != 0:
+                  print(f"JS Syntax Error in script #{idx + 1}:\n{res.stderr}", file=sys.stderr)
+                  sys.exit(1)
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print("Successfully patched index.html with reliable font switching.")
+          print(f"Verified {len(scripts)} script blocks with node --check and saved index.html.")
 
-      - name: Commit fixed index.html
+      - name: Commit verified index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -149,6 +172,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "fix: load variable fonts via ArrayBuffer with full descriptors and Google Fonts fallback"
+            git commit -m "fix: restore intact UI and apply syntax-verified fast variable font loader"
             git push
           fi
