@@ -1625,14 +1625,77 @@
         baseSize = DEFAULT_BASE_SIZE;
       }
 
+      /* === FONT SWITCHING FIX START === */
+      const fontAliasMap = new Map();
+      const googleFallbackLinks = new Set();
+
+      function getFontAlias(fontObj) {
+        if (fontAliasMap.has(fontObj.id)) return fontAliasMap.get(fontObj.id);
+        const safe = String(fontObj.id || fontObj.name || 'font').replace(/[^a-zA-Z0-9]/g, '_');
+        const alias = 'FlexLoaded_' + safe;
+        fontAliasMap.set(fontObj.id, alias);
+        return alias;
+      }
+
+      async function loadGoogleFontFallback(fontObj) {
+        const cleanName = String(fontObj.name || '').replace(/\s*\(Imported\)$/i, '').trim();
+        if (!cleanName || googleFallbackLinks.has(cleanName)) return;
+        googleFallbackLinks.add(cleanName);
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(cleanName).replace(/%20/g, '+') + ':wght@100..900&display=swap';
+        document.head.appendChild(link);
+        await new Promise((resolve) => {
+          link.onload = resolve;
+          link.onerror = resolve;
+          setTimeout(resolve, 2500);
+        });
+        try { await document.fonts.load('400 16px "' + cleanName + '"'); } catch {}
+      }
+
       async function ensureFontLoaded(fontObj) {
-        if (!fontObj.file || loadedFonts.has(fontObj.id)) return;
-        try {
-          const face = new FontFace(fontObj.name, `url(${fontObj.file})`);
-          await face.load();
-          document.fonts.add(face);
-          loadedFonts.add(fontObj.id);
-        } catch {}
+        if (!fontObj) return;
+        const cleanName = String(fontObj.name || '').replace(/\s*\(Imported\)$/i, '').trim();
+        const alias = getFontAlias(fontObj);
+
+        if (loadedFonts.has(fontObj.id)) {
+          fontObj.family = '"' + alias + '", "' + cleanName + '", system-ui, -apple-system, sans-serif';
+          return;
+        }
+
+        let loaded = false;
+        if (fontObj.file) {
+          try {
+            const fileUrl = fontObj.file.startsWith('blob:')
+              ? fontObj.file
+              : new URL(fontObj.file, window.location.href).href;
+            const res = await fetch(fileUrl, { cache: 'force-cache' });
+            if (res.ok) {
+              const buf = await res.arrayBuffer();
+              const descriptors = {
+                weight: '1 1000',
+                stretch: '25% 200%',
+                style: 'oblique -20deg 20deg'
+              };
+              const face = new FontFace(alias, buf, descriptors);
+              await face.load();
+              document.fonts.add(face);
+              loaded = true;
+            }
+          } catch {}
+        }
+
+        if (!loaded) {
+          await loadGoogleFontFallback(fontObj);
+          fontObj.family = '"' + cleanName + '", system-ui, -apple-system, sans-serif';
+        } else {
+          fontObj.family = '"' + alias + '", "' + cleanName + '", system-ui, -apple-system, sans-serif';
+        }
+
+        loadedFonts.add(fontObj.id);
+        try { await document.fonts.ready; } catch {}
+      }
+      /* === FONT SWITCHING FIX END === */ catch {}
       }
 
       function paintM3Slider(wrap, input) {
@@ -1674,6 +1737,7 @@
 
         const rs = document.documentElement.style;
         rs.setProperty('--font-main', currentFont.family);
+                  document.body.style.fontFamily = currentFont.family;
         rs.setProperty('--f-size', `${baseSize}px`);
         rs.setProperty('--f-preview-size', `${Math.round(baseSize * 2.5)}px`);
         rs.setProperty('--f-fvs', fvs || 'normal');
