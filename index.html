@@ -2567,7 +2567,7 @@
 
       async function boot() {
         try {
-          const res = await fetch('data/fonts.json', { cache: 'no-cache' });
+          const res = await fetch('data/fonts.json?v=' + Date.now(), { cache: 'no-store' });
           if (res.ok) {
             const d = await res.json();
             if (Array.isArray(d.fonts) && d.fonts.length) {
@@ -4037,6 +4037,17 @@
         else if (typeof mq.addListener === 'function') mq.addListener(onSystemThemeChange);
       })();
       /* === AUTO SYSTEM THEME RUNTIME END === */
+                /* === AUTO FONT SUPPORT HOOK START === */
+      (() => {
+        const _origFetch = window.fetch.bind(window);
+        window.fetch = (input, init) => {
+          if (typeof input === 'string' && input.startsWith('data/fonts.json') && !input.includes('?')) {
+            return _origFetch(input + '?v=' + Date.now(), { ...(init || {}), cache: 'no-store' });
+          }
+          return _origFetch(input, init);
+        };
+      })();
+      /* === AUTO FONT SUPPORT HOOK END === */
                 boot();
     })();
   </script>
