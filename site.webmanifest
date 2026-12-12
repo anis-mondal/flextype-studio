@@ -2,7 +2,7 @@
   "name": "FlexType Studio \u2014 Variable Font Customizer",
   "short_name": "FlexType",
   "description": "Customize Google Sans Flex, Roboto Flex, and 25+ open-source variable fonts live and export static TTF/OTF files.",
-  "start_url": "/flextype-studio/",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#110d11",
   "theme_color": "#78527c",

@@ -1,6 +1,6 @@
 <div align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg"><img src="assets/readme/hero-light.svg" width="100%" alt="FlexType Studio — Variable Font Customizer"></picture><br>
-  <a href="https://anis-mondal.github.io/flextype-studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/cta-launch-dark.svg"><img src="assets/readme/cta-launch-light.svg" width="310" alt="Open FlexType Studio Website"></picture></a>
+  <a href="https://flextype-studio.vercel.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/cta-launch-dark.svg"><img src="assets/readme/cta-launch-light.svg" width="310" alt="Open FlexType Studio Website"></picture></a>
 </div>
 
 ## Features

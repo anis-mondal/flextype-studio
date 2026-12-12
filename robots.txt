@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://anis-mondal.github.io/flextype-studio/sitemap.xml
+Sitemap: https://flextype-studio.vercel.app/sitemap.xml
