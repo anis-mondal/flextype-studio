@@ -1,0 +1,254 @@
+name: Auto-Register Uploaded Variable Fonts
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "assets/fonts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  register-new-fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install fontTools
+        run: |
+          python -m pip install --upgrade pip fonttools brotli
+
+      - name: Scan assets/fonts and register new variable fonts into data/fonts.json
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          from fontTools.ttLib import TTFont
+
+          FONTS_DIR = "assets/fonts"
+          DATA_PATH = "data/fonts.json"
+          VALID_EXTS = (".ttf", ".otf", ".woff2")
+
+          FRIENDLY_LABELS = {
+              "wght": "Thickness (Weight)",
+              "wdth": "Width (Stretch)",
+              "ROND": "Font Roundness (ROND)",
+              "slnt": "Slant (Tilt)",
+              "opsz": "Optical Size (opsz)",
+              "GRAD": "Grade (GRAD)",
+              "ital": "Italic (ital)",
+              "CASL": "Casual (CASL)",
+              "CRSV": "Cursive (CRSV)",
+              "MONO": "Monospace (MONO)",
+              "SOFT": "Softness (SOFT)",
+              "WONK": "Wonky (WONK)",
+              "FILL": "Fill (FILL)",
+              "XOPQ": "Thick Stroke (XOPQ)",
+              "YOPQ": "Thin Stroke (YOPQ)",
+              "XTRA": "Counter Width (XTRA)",
+              "YTAS": "Ascender Height (YTAS)",
+              "YTDE": "Descender Depth (YTDE)",
+              "YTLC": "Lowercase Height (YTLC)",
+              "YTUC": "Uppercase Height (YTUC)",
+              "YTFI": "Figure Height (YTFI)",
+              "ELGR": "Element Grid (ELGR)",
+              "ELSH": "Element Shape (ELSH)",
+          }
+
+          AXIS_UNITS = {
+              "wdth": "%",
+              "ROND": "%",
+              "slnt": "°",
+          }
+
+          def clean_num(val):
+              val = round(float(val), 2)
+              return int(val) if val.is_integer() else val
+
+          def smart_step(min_v, max_v, tag):
+              span = abs(float(max_v) - float(min_v))
+              if tag in ("ital", "WONK") and span <= 1:
+                  return 1
+              if span <= 2:
+                  return 0.05
+              if span <= 15:
+                  return 0.5
+              return 1
+
+          def get_name_record(tt, name_id):
+              if "name" not in tt:
+                  return None
+              for platform_id, enc_id, lang_id in [(3, 1, 0x0409), (1, 0, 0)]:
+                  rec = tt["name"].getName(name_id, platform_id, enc_id, lang_id)
+                  if rec:
+                      txt = rec.toUnicode().strip()
+                      if txt:
+                          return txt
+              for rec in tt["name"].names:
+                  if rec.nameID == name_id:
+                      try:
+                          txt = rec.toUnicode().strip()
+                          if txt:
+                              return txt
+                      except Exception:
+                          pass
+              return None
+
+          def extract_font_name(tt, filename):
+              for nid in (16, 1, 4):
+                  val = get_name_record(tt, nid)
+                  if val:
+                      return re.sub(r"\s+", " ", val).strip()
+              stem = os.path.splitext(filename)[0]
+              stem = re.sub(r"\[[^\]]*\]", "", stem)
+              stem = re.sub(r"[-_]+", " ", stem).strip()
+              return stem or filename
+
+          def make_slug(text, existing_ids):
+              base = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "custom-font"
+              slug = base
+              n = 2
+              while slug in existing_ids:
+                  slug = f"{base}-{n}"
+                  n += 1
+              return slug
+
+          # Load existing data/fonts.json without altering any existing entry
+          with open(DATA_PATH, "r", encoding="utf-8") as f:
+              raw_data = json.load(f)
+
+          if isinstance(raw_data, list):
+              fonts_list = raw_data
+              wrapper_key = None
+          elif isinstance(raw_data, dict):
+              wrapper_key = "fonts" if "fonts" in raw_data and isinstance(raw_data["fonts"], list) else next(
+                  (k for k, v in raw_data.items() if isinstance(v, list)), None
+              )
+              if not wrapper_key:
+                  raise RuntimeError("Could not find fonts array inside data/fonts.json")
+              fonts_list = raw_data[wrapper_key]
+          else:
+              raise RuntimeError("Unexpected JSON root format in data/fonts.json")
+
+          # Inspect exact schema keys from the first existing entry so new items match 100%
+          sample_font = fonts_list[0] if fonts_list else {}
+          sample_axis = (sample_font.get("axes") or [{}])[0] if isinstance(sample_font, dict) else {}
+
+          axis_label_key = "label" if "label" in sample_axis else ("name" if "name" in sample_axis else "label")
+          axis_default_key = "default" if "default" in sample_axis else ("def" if "def" in sample_axis else "default")
+          has_step_key = "step" in sample_axis or not sample_axis
+          has_unit_key = "unit" in sample_axis or not sample_axis
+
+          existing_files = set()
+          existing_ids = set()
+          for item in fonts_list:
+              if not isinstance(item, dict):
+                  continue
+              if item.get("file"):
+                  existing_files.add(os.path.normpath(str(item["file"])).replace("\\", "/").lstrip("./"))
+              if item.get("id"):
+                  existing_ids.add(str(item["id"]))
+
+          if not os.path.isdir(FONTS_DIR):
+              print(f"Directory {FONTS_DIR} does not exist. Nothing to scan.")
+              raise SystemExit(0)
+
+          added_count = 0
+          for fname in sorted(os.listdir(FONTS_DIR)):
+              if not fname.lower().endswith(VALID_EXTS):
+                  continue
+              rel_path = f"{FONTS_DIR}/{fname}"
+              norm_rel = os.path.normpath(rel_path).replace("\\", "/").lstrip("./")
+              if norm_rel in existing_files:
+                  continue
+
+              full_path = os.path.join(FONTS_DIR, fname)
+              try:
+                  tt = TTFont(full_path, lazy=True)
+              except Exception as err:
+                  print(f"Skipping unreadable font {fname}: {err}")
+                  continue
+
+              if "fvar" not in tt or not tt["fvar"].axes:
+                  print(f"Skipping static (non-variable) font: {fname}")
+                  tt.close()
+                  continue
+
+              font_name = extract_font_name(tt, fname)
+              font_id = make_slug(font_name, existing_ids)
+              axes_out = []
+
+              for ax in tt["fvar"].axes:
+                  tag = ax.axisTag
+                  min_v = clean_num(ax.minValue)
+                  max_v = clean_num(ax.maxValue)
+                  def_v = clean_num(ax.defaultValue)
+
+                  axis_name = FRIENDLY_LABELS.get(tag)
+                  if not axis_name:
+                      rec_name = get_name_record(tt, ax.axisNameID) if getattr(ax, "axisNameID", None) else None
+                      axis_name = f"{rec_name} ({tag})" if rec_name else f"Axis ({tag})"
+
+                  ax_obj = {
+                      "tag": tag,
+                      axis_label_key: axis_name,
+                      "min": min_v,
+                      "max": max_v,
+                      axis_default_key: def_v,
+                  }
+                  if has_step_key:
+                      ax_obj["step"] = smart_step(min_v, max_v, tag)
+                  if has_unit_key:
+                      ax_obj["unit"] = AXIS_UNITS.get(tag, "")
+                  axes_out.append(ax_obj)
+
+              tt.close()
+
+              new_entry = {
+                  "id": font_id,
+                  "name": font_name,
+                  "family": f'"{font_name}", system-ui, -apple-system, sans-serif',
+                  "file": norm_rel,
+                  "axes": axes_out,
+              }
+              # Preserve optional metadata fields if existing schema uses them
+              if "source" in sample_font:
+                  new_entry["source"] = "Uploaded"
+              if "license" in sample_font:
+                  new_entry["license"] = "OFL / Custom"
+
+              fonts_list.append(new_entry)
+              existing_files.add(norm_rel)
+              existing_ids.add(font_id)
+              added_count += 1
+              print(f"Registered new variable font: {font_name} ({norm_rel}) -> {[a['tag'] for a in axes_out]}")
+
+          if added_count > 0:
+              with open(DATA_PATH, "w", encoding="utf-8") as f:
+                  json.dump(raw_data, f, indent=2, ensure_ascii=False)
+                  f.write("\n")
+              print(f"Successfully appended {added_count} new variable font(s) to {DATA_PATH}.")
+          else:
+              print("No new unregistered variable fonts found in assets/fonts/.")
+
+      - name: Commit updated data/fonts.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fonts.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "feat(fonts): auto-register newly uploaded variable fonts"
+            git push
+          fi
