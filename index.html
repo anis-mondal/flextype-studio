@@ -1,9 +1,34 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-accent="purple">
+<html lang="en" data-theme="light" data-accent="purple">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>FlexType Studio — Variable Font Customizer</title>
+  <!-- === TOP OG PREVIEW START === -->
+  <link rel="image_src" href="https://anis-mondal.github.io/flextype-studio/assets/og-preview.jpg?v=202612121025">
+  <meta itemprop="name" content="FlexType Studio — Variable Font Customizer">
+  <meta itemprop="description" content="Customize Google Sans Flex, Roboto Flex, and 25+ variable fonts live and export valid static TTF or OTF files directly in your browser.">
+  <meta itemprop="image" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.jpg?v=202612121025">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="FlexType Studio">
+  <meta property="og:url" content="https://anis-mondal.github.io/flextype-studio/">
+  <meta property="og:title" content="FlexType Studio — Variable Font Customizer">
+  <meta property="og:description" content="Customize Google Sans Flex, Roboto Flex, and 25+ variable fonts live and export valid static TTF or OTF files directly in your browser.">
+  <meta property="og:image" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.jpg?v=202612121025">
+  <meta property="og:image:url" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.jpg?v=202612121025">
+  <meta property="og:image:secure_url" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.jpg?v=202612121025">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="FlexType Studio — Desktop Light Mode Preview">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FlexType Studio — Variable Font Customizer">
+  <meta name="twitter:description" content="Customize variable fonts live and export static TTF &amp; OTF files directly in your browser.">
+  <meta name="twitter:image" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.jpg?v=202612121025">
+  <meta name="twitter:image:src" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.jpg?v=202612121025">
+  <meta name="twitter:image:alt" content="FlexType Studio — Desktop Light Mode Preview">
+  <!-- === TOP OG PREVIEW END === -->
   <meta name="description" content="Customize and export valid static TTF fonts from variable fonts with Material You Expressive controls.">
   <meta name="color-scheme" content="light dark" id="meta-scheme">
   <meta name="theme-color" content="#110d11" id="meta-theme">
@@ -13,6 +38,20 @@
 
   <script>
     document.documentElement.classList.add('has-js', 'is-booting');
+              /* === AUTO SYSTEM THEME HEAD START === */
+              (() => {
+                try {
+                  const saved = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
+                  const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+                  const sys = (mq && mq.matches) ? 'dark' : 'light';
+                  const manual = (saved.themeManual === true && (saved.theme === 'dark' || saved.theme === 'light'));
+                  const active = manual ? saved.theme : sys;
+                  document.documentElement.setAttribute('data-theme', active);
+                  const mt = document.getElementById('meta-theme');
+                  if (mt) mt.content = active === 'dark' ? '#110d11' : '#fff7fa';
+                } catch {}
+              })();
+              /* === AUTO SYSTEM THEME HEAD END === */
     try {
       const savedPrefs = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -1019,19 +1058,6 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
 
-  <!-- Open Graph / Social Link Preview -->
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="FlexType Studio">
-  <meta property="og:title" content="FlexType Studio — Variable Font Customizer &amp; TTF/OTF Exporter">
-  <meta property="og:description" content="Customize Google Sans Flex, Roboto Flex, and 25+ variable fonts live with Material You sliders and export valid static TTF or OTF files in your browser.">
-  <meta property="og:url" content="https://anis-mondal.github.io/flextype-studio/">
-  <meta property="og:image" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="FlexType Studio — Variable Font Customizer">
-  <meta name="twitter:description" content="Tune variable font axes live and export static TTF/OTF fonts directly in your browser.">
-  <meta name="twitter:image" content="https://anis-mondal.github.io/flextype-studio/assets/og-preview.png">
 
   <!-- Structured Data for Google Search -->
   <script type="application/ld+json">
@@ -3951,7 +3977,67 @@
         }
       })();
       /* === COMMUNITY CARD JS END === */
-boot();
+/* === AUTO SYSTEM THEME RUNTIME START === */
+      (() => {
+        const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+        if (!mq) return;
+
+        // Mark manual override only when user explicitly clicks the theme toggle
+        const tBtn = document.getElementById('theme-btn');
+        if (tBtn) {
+          tBtn.addEventListener('click', () => {
+            setTimeout(() => {
+              try {
+                const p = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
+                p.themeManual = true;
+                p.theme = document.documentElement.getAttribute('data-theme') || 'light';
+                localStorage.setItem('flextype-prefs', JSON.stringify(p));
+              } catch {}
+            }, 0);
+          });
+        }
+
+        // On initial page load, if user never manually toggled theme, align with browser preference
+        try {
+          const p = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
+          if (p.themeManual !== true) {
+            const sys = mq.matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', sys);
+            const mt = document.getElementById('meta-theme');
+            if (mt) mt.content = sys === 'dark' ? '#110d11' : '#fff7fa';
+            if (typeof renderSunMoon === 'function') {
+              tmP = sys === 'dark' ? 0 : 1;
+              tmTarget = tmP;
+              renderSunMoon(tmP, 0, 1);
+            }
+            document.dispatchEvent(new CustomEvent('site:theme', { detail: { dark: sys === 'dark' } }));
+          }
+        } catch {}
+
+        // Follow live OS/browser theme changes unless user manually overrode it
+        const onSystemThemeChange = (e) => {
+          try {
+            const p = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
+            if (p.themeManual === true) return;
+          } catch {}
+          const sys = e.matches ? 'dark' : 'light';
+          document.documentElement.classList.add('theme-anim');
+          document.documentElement.setAttribute('data-theme', sys);
+          const mt = document.getElementById('meta-theme');
+          if (mt) mt.content = sys === 'dark' ? '#110d11' : '#fff7fa';
+          if (typeof renderSunMoon === 'function') {
+            tmP = sys === 'dark' ? 0 : 1;
+            tmTarget = tmP;
+            renderSunMoon(tmP, 0, 1);
+          }
+          document.dispatchEvent(new CustomEvent('site:theme', { detail: { dark: sys === 'dark' } }));
+          setTimeout(() => document.documentElement.classList.remove('theme-anim'), 330);
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onSystemThemeChange);
+        else if (typeof mq.addListener === 'function') mq.addListener(onSystemThemeChange);
+      })();
+      /* === AUTO SYSTEM THEME RUNTIME END === */
+                boot();
     })();
   </script>
 </body>
