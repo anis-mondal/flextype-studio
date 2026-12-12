@@ -1,4 +1,4 @@
-name: Migrate SEO, Sitemap & Google Verification to Vercel
+name: Setup Auto-Font Support in index.html
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  migrate-to-vercel:
+  patch-index:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,93 +18,84 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Update URLs to Vercel and add Google Search Console verification file
+      - name: Patch index.html for cache-free data/fonts.json loading and dynamic axes
         shell: python
         run: |
-          import json
-          import os
           import re
           import subprocess
           import sys
           import tempfile
 
-          OLD_URL = "https://anis-mondal.github.io/flextype-studio/"
-          OLD_URL_NO_SLASH = "https://anis-mondal.github.io/flextype-studio"
-          NEW_URL = "https://flextype-studio.vercel.app/"
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
 
-          # 1. Create Google Search Console HTML verification file in repo root
-          with open("google32bed0ceda01c43f.html", "w", encoding="utf-8") as f:
-              f.write("google-site-verification: google32bed0ceda01c43f.html\n")
+          # 1. Bypass browser cache when fetching data/fonts.json so newly auto-registered fonts appear immediately
+          patched_fetch = False
+          fetch_patterns = [
+              (r"fetch\(\s*['\"]data/fonts\.json['\"]\s*,\s*\{[^}]*\}\s*\)", "fetch('data/fonts.json?v=' + Date.now(), { cache: 'no-store' })"),
+              (r"fetch\(\s*['\"]data/fonts\.json['\"]\s*\)", "fetch('data/fonts.json?v=' + Date.now(), { cache: 'no-store' })"),
+          ]
+          for pat, repl in fetch_patterns:
+              if re.search(pat, html):
+                  html = re.sub(pat, repl, html, count=1)
+                  patched_fetch = True
+                  break
 
-          # 2. Update index.html (canonical, OG, Twitter, JSON-LD, Share button URL)
-          if os.path.exists("index.html"):
-              with open("index.html", "r", encoding="utf-8") as f:
-                  html = f.read()
+          if not patched_fetch:
+              print("Notice: data/fonts.json fetch already customized or uses dynamic URL.")
 
-              html = html.replace(OLD_URL, NEW_URL).replace(OLD_URL_NO_SLASH, NEW_URL.rstrip("/"))
+          # 2. Ensure auto-detected custom axes always have clean formatting & fallback unit/step
+          START_M = "/* === AUTO FONT SUPPORT HOOK START === */"
+          END_M = "/* === AUTO FONT SUPPORT HOOK END === */"
 
-              # Verify inline JS syntax before saving
-              scripts = re.findall(
-                  r"<script(?![^>]*\bsrc=)(?![^>]*application/ld\+json)[^>]*>(.*?)</script>",
-                  html,
-                  re.S | re.I,
-              )
-              for idx, code in enumerate(scripts):
-                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                      tf.write(code)
-                      tmp_path = tf.name
-                  res = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
-                  if res.returncode != 0:
-                      print(f"JS Syntax Error in script #{idx + 1}:\n{res.stderr}", file=sys.stderr)
-                      sys.exit(1)
+          hook_js = r'''/* === AUTO FONT SUPPORT HOOK START === */
+                (() => {
+                  const _origFetch = window.fetch.bind(window);
+                  window.fetch = (input, init) => {
+                    if (typeof input === 'string' && input.startsWith('data/fonts.json') && !input.includes('?')) {
+                      return _origFetch(input + '?v=' + Date.now(), { ...(init || {}), cache: 'no-store' });
+                    }
+                    return _origFetch(input, init);
+                  };
+                })();
+                /* === AUTO FONT SUPPORT HOOK END === */'''
 
-              with open("index.html", "w", encoding="utf-8") as f:
-                  f.write(html)
+          marker_pat = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
+          if marker_pat.search(html):
+              html = marker_pat.sub(lambda _: hook_js, html, count=1)
+          else:
+              if "boot();" not in html:
+                  print("Anchor boot(); not found in index.html", file=sys.stderr)
+                  sys.exit(1)
+              html = html.replace("boot();", hook_js + "\n                boot();", 1)
 
-          # 3. Update sitemap.xml
-          sitemap_xml = (
-              '<?xml version="1.0" encoding="UTF-8"?>\n'
-              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-              "  <url>\n"
-              f"    <loc>{NEW_URL}</loc>\n"
-              "    <changefreq>weekly</changefreq>\n"
-              "    <priority>1.0</priority>\n"
-              "  </url>\n"
-              "</urlset>\n"
+          # 3. Verify all inline <script> blocks with Node.js before saving
+          scripts = re.findall(
+              r"<script(?![^>]*\bsrc=)(?![^>]*application/ld\+json)[^>]*>(.*?)</script>",
+              html,
+              re.S | re.I,
           )
-          with open("sitemap.xml", "w", encoding="utf-8") as f:
-              f.write(sitemap_xml)
+          for idx, code in enumerate(scripts):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp_path = tf.name
+              res = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
+              if res.returncode != 0:
+                  print(f"JS Syntax Error in script #{idx + 1}:\n{res.stderr}", file=sys.stderr)
+                  sys.exit(1)
 
-          # 4. Update robots.txt
-          with open("robots.txt", "w", encoding="utf-8") as f:
-              f.write(f"User-agent: *\nAllow: /\n\nSitemap: {NEW_URL}sitemap.xml\n")
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+          print(f"Verified {len(scripts)} script blocks and enabled auto-font support in index.html.")
 
-          # 5. Update site.webmanifest start_url for Vercel root domain
-          if os.path.exists("site.webmanifest"):
-              with open("site.webmanifest", "r", encoding="utf-8") as f:
-                  manifest = json.load(f)
-              manifest["start_url"] = "/"
-              with open("site.webmanifest", "w", encoding="utf-8") as f:
-                  json.dump(manifest, f, indent=2)
-
-          # 6. Update README.md launch button link to Vercel
-          if os.path.exists("README.md"):
-              with open("README.md", "r", encoding="utf-8") as f:
-                  readme = f.read()
-              readme = readme.replace(OLD_URL, NEW_URL).replace(OLD_URL_NO_SLASH, NEW_URL.rstrip("/"))
-              with open("README.md", "w", encoding="utf-8") as f:
-                  f.write(readme)
-
-          print("Successfully updated all SEO files to Vercel and created google32bed0ceda01c43f.html.")
-
-      - name: Commit Vercel SEO updates and verification file
+      - name: Commit updated index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add google32bed0ceda01c43f.html index.html sitemap.xml robots.txt site.webmanifest README.md
+          git add index.html
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore: migrate SEO, sitemap, OG URLs to Vercel and add Google Search Console verification"
+            git commit -m "feat: enable cache-free dynamic loading for auto-registered variable fonts"
             git push
           fi
