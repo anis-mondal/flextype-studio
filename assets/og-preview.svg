@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#110d11"/>
+  <circle cx="1090" cy="110" r="230" fill="#644667" opacity="0.55"/>
+  <circle cx="120" cy="560" r="190" fill="#265b57" opacity="0.42"/>
+  <rect x="64" y="64" width="1072" height="502" rx="48" fill="#1e181e" stroke="#332933" stroke-width="2"/>
+  <rect x="116" y="122" width="112" height="112" rx="30" fill="#78527c"/>
+  <rect x="145" y="148" width="54" height="13" rx="6.5" fill="#fed7ff"/>
+  <rect x="145" y="148" width="14" height="60" rx="7" fill="#fed7ff"/>
+  <rect x="145" y="173" width="42" height="12" rx="6" fill="#f5c5f7"/>
+  <circle cx="195" cy="200" r="8" fill="#b6f1c3"/>
+  <rect x="252" y="158" width="260" height="38" rx="19" fill="#644667"/>
+  <text x="382" y="183" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#fed7ff">MATERIAL YOU EXPRESSIVE</text>
+  <text x="116" y="328" font-family="DejaVu Sans, sans-serif" font-size="74" font-weight="800" fill="#f0e1ec">FlexType <tspan fill="#e0bbe1">Studio</tspan></text>
+  <text x="116" y="388" font-family="DejaVu Sans, sans-serif" font-size="28" fill="#b4a7b1">Customize Google Sans Flex, Roboto Flex &amp; 25+ Variable Fonts</text>
+  <text x="116" y="428" font-family="DejaVu Sans, sans-serif" font-size="28" fill="#b4a7b1">Export valid static TTF &amp; OTF files directly in your browser</text>
+  <rect x="116" y="472" width="186" height="44" rx="22" fill="#375a3e"/>
+  <text x="209" y="500" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#c5edc9">25+ Variable Fonts</text>
+  <rect x="318" y="472" width="194" height="44" rx="22" fill="#435274"/>
+  <text x="415" y="500" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#d9e3ff">Instant TTF / OTF</text>
+  <rect x="528" y="472" width="174" height="44" rx="22" fill="#754733"/>
+  <text x="615" y="500" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#ffdccf">Font Inspector</text>
+</svg>
