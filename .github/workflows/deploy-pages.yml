@@ -30,6 +30,7 @@ jobs:
           [ -d assets ] && cp -r assets _site/ || true
           [ -d data ] && cp -r data _site/ || true
           [ -d ui ] && cp -r ui _site/ || true
+          cp -f robots.txt sitemap.xml site.webmanifest favicon.ico _site/ 2>/dev/null || true
           touch _site/.nojekyll
 
       - name: Setup Pages
