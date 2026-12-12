@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light" data-accent="purple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FlexType Studio — Variable Font Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link id="dynamic-font-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff7fa;
+      --ink: #352d35;
+      --ink-muted: #665c65;
+      --surf: #f7eaf3;
+      --surf-high: #f1e5ee;
+      --surf-highest: #eadce7;
+      --pri: #78527c;
+      --on-pri: #fff7fa;
+      --pri-c: #f5c5f7;
+      --on-pri-c: #5d3862;
+      --sec-c: #f4dbf2;
+      --on-sec-c: #5c495c;
+      --ter-c: #ffd9df;
+      --on-ter-c: #693843;
+
+      --active-font: "Google Sans Flex", system-ui, sans-serif;
+      --f-size: 38px;
+      --f-fvs: "wght" 450, "wdth" 100, "opsz" 36, "GRAD" 0, "slnt" 0, "ROND" 100;
+    }
+
+    [data-accent="blue"]   { --pri: #3f5c96; --pri-c: #d6e2ff; --on-pri-c: #1c3567; --sec-c: #dce3f9; --on-sec-c: #39445e; }
+    [data-accent="green"]  { --pri: #2f6a43; --pri-c: #b6f1c3; --on-pri-c: #124825; --sec-c: #d3e9d6; --on-sec-c: #324b37; }
+    [data-accent="pink"]   { --pri: #8c455c; --pri-c: #ffd9e2; --on-pri-c: #5d2034; --sec-c: #f6dce2; --on-sec-c: #573a42; }
+    [data-accent="orange"] { --pri: #904d2c; --pri-c: #ffdbca; --on-pri-c: #5c280e; --sec-c: #f7dfd3; --on-sec-c: #5c4033; }
+    [data-accent="teal"]   { --pri: #126b65; --pri-c: #a8f0e9; --on-pri-c: #004f4a; --sec-c: #cce8e4; --on-sec-c: #2b4c49; }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #110d11;
+      --ink: #f0e1ec;
+      --ink-muted: #b4a7b1;
+      --surf: #1e181e;
+      --surf-high: #251f25;
+      --surf-highest: #312931;
+      --pri: #e0bbe1;
+      --on-pri: #4e3252;
+      --pri-c: #644667;
+      --on-pri-c: #fed7ff;
+      --sec-c: #463647;
+      --on-sec-c: #d3bdd2;
+      --ter-c: #693843;
+      --on-ter-c: #ffd9df;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Google Sans Flex", system-ui, sans-serif;
+      line-height: 1.55;
+      transition: background-color 0.28s ease, color 0.28s ease;
+      padding-bottom: 48px;
+    }
+
+    /* Scroll-driven ambient morphing shapes */
+    .ambient-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .amb {
+      position: absolute;
+      border-radius: 42% 58% 64% 36% / 48% 39% 61% 52%;
+      background: var(--pri-c);
+      opacity: 0.42;
+      will-change: transform, border-radius;
+      transition: background-color 0.35s ease;
+    }
+    .amb-1 { width: 420px; height: 420px; right: -140px; top: 6vh; }
+    .amb-2 { width: 320px; height: 320px; left: -120px; bottom: 2vh; background: var(--ter-c); }
+
+    .container { max-width: 1060px; margin: 0 auto; padding-inline: 20px; }
+
+    /* Sticky floating topbar */
+    .topbar { position: sticky; top: 0; z-index: 30; padding: 12px 0; }
+    .pill-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surf-high);
+      border-radius: 999px;
+      padding: 8px 14px;
+    }
+    .brand { font-weight: 700; font-size: 1.08rem; margin-right: auto; }
+    .swatches { display: flex; gap: 6px; align-items: center; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid transparent; cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.2s;
+    }
+    .swatch.is-active { border-color: var(--ink); border-radius: 8px; transform: scale(1.1); }
+
+    .ic-btn, .btn {
+      border: 0;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 28px;
+      transition:
+        border-radius 0.24s cubic-bezier(0.2, 0.9, 0.25, 1),
+        transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-color 0.2s ease;
+    }
+    .ic-btn:active, .btn:active { border-radius: 14px; transform: scale(0.95); }
+    .ic-btn {
+      width: 40px; height: 40px;
+      background: var(--sec-c); color: var(--on-sec-c);
+      display: grid; place-items: center; font-size: 1rem;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 50px; padding: 12px 24px; font-size: 0.98rem; text-decoration: none;
+    }
+    .btn-fill { background: var(--pri); color: var(--on-pri); }
+    .btn-tonal { background: var(--sec-c); color: var(--on-sec-c); }
+    .btn-ter { background: var(--ter-c); color: var(--on-ter-c); }
+
+    .panel {
+      background: var(--surf);
+      border-radius: 34px;
+      padding: 24px;
+      margin-top: 20px;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1, h2 { margin: 0; letter-spacing: -0.02em; }
+    h1 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+    h2 { font-size: 1.25rem; }
+    .muted { color: var(--ink-muted); font-size: 0.92rem; margin: 4px 0 0; }
+
+    /* Font switcher pills */
+    .font-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .font-pill {
+      border: 0;
+      padding: 10px 18px;
+      border-radius: 26px;
+      background: var(--surf-high);
+      color: var(--ink);
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.2s, background-color 0.2s;
+    }
+    .font-pill[aria-pressed="true"] { background: var(--pri); color: var(--on-pri); }
+    .font-pill:active { border-radius: 13px; transform: scale(0.95); }
+
+    /* Top sliders grid */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .ctl-row {
+      background: var(--surf-high);
+      border-radius: 24px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ctl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      gap: 8px;
+    }
+    .ctl-label b {
+      background: var(--pri-c);
+      color: var(--on-pri-c);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .m3-slider { position: relative; height: 28px; display: flex; align-items: center; }
+    .m3-track-active {
+      position: absolute; left: 0; height: 14px; border-radius: 999px;
+      background: var(--pri); pointer-events: none;
+    }
+    .m3-track-inactive {
+      position: absolute; right: 0; height: 14px; border-radius: 999px;
+      background: var(--surf-highest); pointer-events: none;
+    }
+    .m3-thumb {
+      position: absolute; top: 50%; width: 5px; height: 26px; border-radius: 999px;
+      background: var(--pri); transform: translate(-50%, -50%); pointer-events: none;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .m3-slider:active .m3-thumb { transform: translate(-50%, -50%) scaleX(1.35) scaleY(1.08); }
+    .m3-slider input[type="range"] {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      margin: 0; opacity: 0; cursor: pointer; z-index: 3;
+    }
+
+    /* Live Preview stage below sliders */
+    .preview-box {
+      background: var(--bg);
+      border-radius: 26px;
+      padding: 28px 24px;
+      min-height: 190px;
+      outline: none;
+      font-family: var(--active-font);
+      font-size: var(--f-size);
+      font-variation-settings: var(--f-fvs);
+      font-synthesis: none;
+      line-height: 1.25;
+      word-break: break-word;
+      transition: background-color 0.25s ease;
+    }
+    .preview-sub {
+      margin-top: 14px;
+      font-family: var(--active-font);
+      font-size: 1rem;
+      font-variation-settings: var(--f-fvs);
+      color: var(--ink-muted);
+    }
+
+    /* Supported axis capability list at bottom */
+    .axis-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+    .axis-table th, .axis-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--surf-highest);
+    }
+    .chip {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: var(--pri-c);
+      color: var(--on-pri-c);
+    }
+    .chip.off { background: var(--surf-highest); color: var(--ink-muted); }
+
+    .download-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    pre.css-out {
+      margin: 14px 0 0;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: var(--surf-high);
+      font-size: 0.82rem;
+      overflow-x: auto;
+    }
+
+    .fx-reveal {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0) scale(0.98);
+      transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.34, 1.38, 0.42, 1);
+    }
+    .fx-reveal.is-in { opacity: 1; transform: none; }
+  </style>
+</head>
+<body>
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="amb amb-1" id="amb-1"></div>
+    <div class="amb amb-2" id="amb-2"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="container">
+      <div class="pill-bar">
+        <span class="brand">FlexType Studio</span>
+        <div class="swatches" aria-label="Accent themes">
+          <button class="swatch is-active" data-accent="purple" style="background:#78527c" aria-label="Purple"></button>
+          <button class="swatch" data-accent="blue" style="background:#3f5c96" aria-label="Blue"></button>
+          <button class="swatch" data-accent="green" style="background:#2f6a43" aria-label="Green"></button>
+          <button class="swatch" data-accent="pink" style="background:#8c455c" aria-label="Pink"></button>
+          <button class="swatch" data-accent="orange" style="background:#904d2c" aria-label="Orange"></button>
+          <button class="swatch" data-accent="teal" style="background:#126b65" aria-label="Teal"></button>
+        </div>
+        <button class="ic-btn" id="theme-toggle" type="button" aria-label="Toggle Theme">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Section: Font selector + Variable axis sliders -->
+    <section class="panel fx-reveal is-in">
+      <div class="panel-head">
+        <div>
+          <h1>ভেরিয়েবল ফন্ট কাস্টমাইজার</h1>
+          <p class="muted">উপরের স্লাইডার সরিয়ে ফন্টের ওজন, প্রস্থ, রাউন্ডনেস ও অপটিক্যাল সাইজ পরিবর্তন করুন।</p>
+        </div>
+        <button class="btn btn-tonal" id="reset-btn" type="button">রিসেট করুন</button>
+      </div>
+
+      <div class="font-pills" id="font-pills"></div>
+      <div class="sliders-grid" id="sliders-grid"></div>
+    </section>
+
+    <!-- Middle Section: Live preview -->
+    <section class="panel fx-reveal">
+      <div class="panel-head">
+        <h2>লাইভ প্রিভিউ (যেকোনো লেখা টাইপ করে পরীক্ষা করুন)</h2>
+        <span class="chip" id="active-font-badge">Google Sans Flex</span>
+      </div>
+      <div class="preview-box" id="preview-box" contenteditable="true" spellcheck="false">
+        Expressive Variable Typography 0123456789 — Smooth curves &amp; dynamic weight.
+      </div>
+      <p class="preview-sub" id="preview-sub">
+        The quick brown fox jumps over the lazy dog. Aa Bb Cc Gg Qq Rr &amp; @ #
+      </p>
+
+      <pre class="css-out" id="css-out"></pre>
+
+      <div class="download-row">
+        <button class="btn btn-fill" id="download-css" type="button">কাস্টমাইজড ফন্ট CSS ডাউনলোড</button>
+        <button class="btn btn-tonal" id="download-json" type="button">কাস্টম প্রিসেট JSON ডাউনলোড</button>
+        <button class="btn btn-ter" id="download-ttf" type="button">ভেরিয়েবল TTF ফন্ট ডাউনলোড</button>
+      </div>
+    </section>
+
+    <!-- Bottom Section: Supported vs unsupported customization list -->
+    <section class="panel fx-reveal">
+      <h2>এই ফন্টে কোন কোন অংশ কাস্টমাইজ করা যাবে</h2>
+      <p class="muted">নির্বাচিত ফন্টের অ্যাক্সিস সাপোর্ট ও সীমা নিচের তালিকায় দেখানো হয়েছে।</p>
+      <table class="axis-table">
+        <thead>
+          <tr>
+            <th>অ্যাক্সিস</th>
+            <th>ট্যাগ</th>
+            <th>স্ট্যাটাস</th>
+            <th>সর্বনিম্ন – সর্বোচ্চ</th>
+          </tr>
+        </thead>
+        <tbody id="axis-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const ALL_AXIS_META = {
+        wght: 'Weight (পুরুত্ব)',
+        wdth: 'Width (প্রস্থ)',
+        opsz: 'Optical Size (অপটিক্যাল সাইজ)',
+        GRAD: 'Grade (গ্রেড)',
+        slnt: 'Slant (হেলানো ভাব)',
+        ROND: 'Roundness (গোলাকার ভাব)',
+        CASL: 'Casual (ক্যাজুয়াল স্টাইল)',
+        CRSV: 'Cursive (কার্সিভ)',
+        MONO: 'Monospace (মনোস্পেস)'
+      };
+
+      const FONTS = [
+        {
+          id: 'google-sans-flex',
+          name: 'Google Sans Flex',
+          family: '"Google Sans Flex", system-ui, sans-serif',
+          cssUrl: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap',
+          axes: {
+            wght: { min: 1, max: 1000, step: 1, def: 450 },
+            wdth: { min: 25, max: 151, step: 1, def: 100 },
+            opsz: { min: 6, max: 144, step: 1, def: 36 },
+            GRAD: { min: 0, max: 100, step: 1, def: 0 },
+            slnt: { min: -10, max: 0, step: 0.5, def: 0 },
+            ROND: { min: 0, max: 100, step: 1, def: 100 }
+          }
+        },
+        {
+          id: 'roboto-flex',
+          name: 'Roboto Flex',
+          family: '"Roboto Flex", system-ui, sans-serif',
+          cssUrl: 'https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,slnt,wdth,wght,GRAD@8..144,-10..0,25..151,100..1000,-200..150&display=swap',
+          axes: {
+            wght: { min: 100, max: 1000, step: 1, def: 450 },
+            wdth: { min: 25, max: 151, step: 1, def: 100 },
+            opsz: { min: 8, max: 144, step: 1, def: 36 },
+            GRAD: { min: -200, max: 150, step: 1, def: 0 },
+            slnt: { min: -10, max: 0, step: 0.5, def: 0 }
+          }
+        },
+        {
+          id: 'inter',
+          name: 'Inter',
+          family: '"Inter", system-ui, sans-serif',
+          cssUrl: 'https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap',
+          axes: {
+            wght: { min: 100, max: 900, step: 1, def: 450 },
+            opsz: { min: 14, max: 32, step: 1, def: 24 }
+          }
+        },
+        {
+          id: 'recursive',
+          name: 'Recursive',
+          family: '"Recursive", system-ui, sans-serif',
+          cssUrl: 'https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap',
+          axes: {
+            wght: { min: 300, max: 1000, step: 1, def: 450 },
+            slnt: { min: -15, max: 0, step: 0.5, def: 0 },
+            CASL: { min: 0, max: 1, step: 0.05, def: 0.5 },
+            CRSV: { min: 0, max: 1, step: 0.5, def: 0.5 },
+            MONO: { min: 0, max: 1, step: 0.05, def: 0 }
+          }
+        },
+        {
+          id: 'plus-jakarta-sans',
+          name: 'Plus Jakarta Sans',
+          family: '"Plus Jakarta Sans", system-ui, sans-serif',
+          cssUrl: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap',
+          axes: {
+            wght: { min: 200, max: 800, step: 1, def: 500 }
+          }
+        }
+      ];
+
+      let currentFont = FONTS[0];
+      let fontSize = 38;
+      let values = {};
+
+      const pillsEl = document.getElementById('font-pills');
+      const gridEl = document.getElementById('sliders-grid');
+      const tbodyEl = document.getElementById('axis-tbody');
+      const cssOut = document.getElementById('css-out');
+      const badgeEl = document.getElementById('active-font-badge');
+      const fontLink = document.getElementById('dynamic-font-link');
+
+      function resetValues() {
+        values = {};
+        for (const [tag, cfg] of Object.entries(currentFont.axes)) {
+          values[tag] = cfg.def;
+        }
+        fontSize = 38;
+      }
+
+      function paintTrack(wrap, input) {
+        const min = Number(input.min), max = Number(input.max), val = Number(input.value);
+        const pct = ((val - min) / Math.max(0.0001, max - min)) * 100;
+        wrap.querySelector('.m3-track-active').style.width = `${pct}%`;
+        wrap.querySelector('.m3-track-inactive').style.width = `${Math.max(0, 100 - pct)}%`;
+        wrap.querySelector('.m3-thumb').style.left = `${pct}%`;
+      }
+
+      function buildCssSnippet() {
+        const fvs = Object.entries(values).map(([k, v]) => `"${k}" ${v}`).join(', ');
+        return `@import url('${currentFont.cssUrl}');\n\n.custom-type {\n  font-family: ${currentFont.family};\n  font-size: ${fontSize}px;\n  font-variation-settings: ${fvs};\n  font-synthesis: none;\n}`;
+      }
+
+      function applyTypography() {
+        const fvs = Object.entries(values).map(([k, v]) => `"${k}" ${v}`).join(', ');
+        document.documentElement.style.setProperty('--active-font', currentFont.family);
+        document.documentElement.style.setProperty('--f-size', `${fontSize}px`);
+        document.documentElement.style.setProperty('--f-fvs', fvs);
+        badgeEl.textContent = currentFont.name;
+        cssOut.textContent = buildCssSnippet();
+      }
+
+      function makeSliderCard(label, tag, min, max, step, val, unit, onChange) {
+        const row = document.createElement('div');
+        row.className = 'ctl-row';
+        row.innerHTML = `
+          <div class="ctl-label">
+            <span>${label}</span>
+            <b>${val}${unit}</b>
+          </div>
+          <div class="m3-slider">
+            <span class="m3-track-active"></span>
+            <span class="m3-track-inactive"></span>
+            <span class="m3-thumb"></span>
+            <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${tag}">
+          </div>`;
+        const wrap = row.querySelector('.m3-slider');
+        const input = row.querySelector('input');
+        const out = row.querySelector('b');
+        paintTrack(wrap, input);
+        input.addEventListener('input', () => {
+          out.textContent = `${input.value}${unit}`;
+          paintTrack(wrap, input);
+          onChange(Number(input.value));
+          applyTypography();
+        });
+        return row;
+      }
+
+      function renderFontUI() {
+        fontLink.href = currentFont.cssUrl;
+        gridEl.innerHTML = '';
+
+        gridEl.appendChild(
+          makeSliderCard('Font Size (আকার)', 'size', 16, 76, 1, fontSize, 'px', (v) => { fontSize = v; })
+        );
+        for (const [tag, cfg] of Object.entries(currentFont.axes)) {
+          gridEl.appendChild(
+            makeSliderCard(`${ALL_AXIS_META[tag] || tag} (${tag})`, tag, cfg.min, cfg.max, cfg.step, values[tag], '', (v) => { values[tag] = v; })
+          );
+        }
+
+        tbodyEl.innerHTML = Object.entries(ALL_AXIS_META).map(([tag, title]) => {
+          const cfg = currentFont.axes[tag];
+          return cfg
+            ? `<tr><td>${title}</td><td><code>${tag}</code></td><td><span class="chip">কাস্টমাইজ করা যাবে</span></td><td>${cfg.min} – ${cfg.max}</td></tr>`
+            : `<tr><td>${title}</td><td><code>${tag}</code></td><td><span class="chip off">সাপোর্ট করে না</span></td><td>—</td></tr>`;
+        }).join('');
+
+        applyTypography();
+      }
+
+      FONTS.forEach((f) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'font-pill';
+        b.textContent = f.name;
+        b.setAttribute('aria-pressed', f.id === currentFont.id ? 'true' : 'false');
+        b.addEventListener('click', () => {
+          currentFont = f;
+          pillsEl.querySelectorAll('.font-pill').forEach((p) => p.setAttribute('aria-pressed', p === b ? 'true' : 'false'));
+          resetValues();
+          renderFontUI();
+        });
+        pillsEl.appendChild(b);
+      });
+
+      function triggerBlobDownload(filename, content, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('download-css').addEventListener('click', () => {
+        triggerBlobDownload(`${currentFont.id}-custom.css`, buildCssSnippet(), 'text/css');
+      });
+
+      document.getElementById('download-json').addEventListener('click', () => {
+        const payload = JSON.stringify({
+          font: currentFont.name,
+          id: currentFont.id,
+          fontSizePx: fontSize,
+          axes: values,
+          googleFontsCss: currentFont.cssUrl
+        }, null, 2);
+        triggerBlobDownload(`${currentFont.id}-preset.json`, payload, 'application/json');
+      });
+
+      document.getElementById('download-ttf').addEventListener('click', async () => {
+        const cssText = await (await fetch(currentFont.cssUrl)).text();
+        const match = cssText.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(?:ttf|woff2))\)/);
+        if (!match) return;
+        const bin = await (await fetch(match[1])).blob();
+        const ext = match[1].endsWith('.woff2') ? 'woff2' : 'ttf';
+        triggerBlobDownload(`${currentFont.id}-variable.${ext}`, bin, bin.type || 'font/ttf');
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        resetValues();
+        renderFontUI();
+      });
+
+      /* Theme & accent controls */
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+      });
+      document.querySelectorAll('.swatch').forEach((s) => {
+        s.addEventListener('click', () => {
+          document.documentElement.setAttribute('data-accent', s.dataset.accent);
+          document.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('is-active', x === s));
+        });
+      });
+
+      /* Scroll-fixed morphing ambient shapes + reveal */
+      const amb1 = document.getElementById('amb-1');
+      const amb2 = document.getElementById('amb-2');
+      window.addEventListener('scroll', () => {
+        const y = window.scrollY || 0;
+        const r1 = 42 + Math.sin(y * 0.005) * 14;
+        const r2 = 58 - Math.cos(y * 0.005) * 14;
+        amb1.style.transform = `translate3d(0, ${y * 0.08}px, 0) rotate(${y * 0.04}deg)`;
+        amb1.style.borderRadius = `${r1}% ${r2}% 60% 40% / 48% ${r1}% ${r2}% 52%`;
+        amb2.style.transform = `translate3d(0, ${-y * 0.06}px, 0) rotate(${-y * 0.03}deg)`;
+      }, { passive: true });
+
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add('is-in');
+            io.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll('.fx-reveal').forEach((el) => io.observe(el));
+
+      resetValues();
+      renderFontUI();
+    })();
+  </script>
+</body>
+</html>
