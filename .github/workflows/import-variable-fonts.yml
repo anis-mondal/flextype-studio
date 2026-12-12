@@ -1,4 +1,4 @@
-name: Setup Auto-Font Support in index.html
+name: Download Missing Rounded Variable Fonts
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  patch-index:
+  download-rounded-fonts:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,84 +18,262 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Patch index.html for cache-free data/fonts.json loading and dynamic axes
+      - name: Install fontTools
+        run: |
+          python -m pip install --upgrade pip fonttools brotli
+
+      - name: Download Grandstander, Nunito, and Geist Rounded (Goeist) & register in data/fonts.json
         shell: python
         run: |
+          import json
+          import os
           import re
-          import subprocess
-          import sys
-          import tempfile
+          import urllib.request
+          from fontTools.ttLib import TTFont
 
-          with open("index.html", "r", encoding="utf-8") as f:
-              html = f.read()
+          FONTS_DIR = "assets/fonts"
+          DATA_PATH = "data/fonts.json"
+          os.makedirs(FONTS_DIR, exist_ok=True)
 
-          # 1. Bypass browser cache when fetching data/fonts.json so newly auto-registered fonts appear immediately
-          patched_fetch = False
-          fetch_patterns = [
-              (r"fetch\(\s*['\"]data/fonts\.json['\"]\s*,\s*\{[^}]*\}\s*\)", "fetch('data/fonts.json?v=' + Date.now(), { cache: 'no-store' })"),
-              (r"fetch\(\s*['\"]data/fonts\.json['\"]\s*\)", "fetch('data/fonts.json?v=' + Date.now(), { cache: 'no-store' })"),
-          ]
-          for pat, repl in fetch_patterns:
-              if re.search(pat, html):
-                  html = re.sub(pat, repl, html, count=1)
-                  patched_fetch = True
-                  break
+          HEADERS = {"User-Agent": "FlexType-Studio-Font-Fetcher/1.0"}
 
-          if not patched_fetch:
-              print("Notice: data/fonts.json fetch already customized or uses dynamic URL.")
+          def fetch_bytes(url):
+              req = urllib.request.Request(url, headers=HEADERS)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return resp.read()
 
-          # 2. Ensure auto-detected custom axes always have clean formatting & fallback unit/step
-          START_M = "/* === AUTO FONT SUPPORT HOOK START === */"
-          END_M = "/* === AUTO FONT SUPPORT HOOK END === */"
+          def download_font(url, dest_name):
+              dest_path = os.path.join(FONTS_DIR, dest_name)
+              if os.path.exists(dest_path):
+                  print(f"Already exists, skipping download: {dest_name}")
+                  return dest_path
+              try:
+                  data = fetch_bytes(url)
+                  tmp_path = dest_path + ".tmp"
+                  with open(tmp_path, "wb") as f:
+                      f.write(data)
+                  tt = TTFont(tmp_path, lazy=True)
+                  has_fvar = "fvar" in tt and bool(tt["fvar"].axes)
+                  tt.close()
+                  if not has_fvar:
+                      os.remove(tmp_path)
+                      print(f"Skipped non-variable file from {url}")
+                      return None
+                  os.replace(tmp_path, dest_path)
+                  print(f"Downloaded variable font: {dest_name}")
+                  return dest_path
+              except Exception as err:
+                  print(f"Failed to download {dest_name} from {url}: {err}")
+                  return None
 
-          hook_js = r'''/* === AUTO FONT SUPPORT HOOK START === */
-                (() => {
-                  const _origFetch = window.fetch.bind(window);
-                  window.fetch = (input, init) => {
-                    if (typeof input === 'string' && input.startsWith('data/fonts.json') && !input.includes('?')) {
-                      return _origFetch(input + '?v=' + Date.now(), { ...(init || {}), cache: 'no-store' });
-                    }
-                    return _origFetch(input, init);
-                  };
-                })();
-                /* === AUTO FONT SUPPORT HOOK END === */'''
-
-          marker_pat = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
-          if marker_pat.search(html):
-              html = marker_pat.sub(lambda _: hook_js, html, count=1)
-          else:
-              if "boot();" not in html:
-                  print("Anchor boot(); not found in index.html", file=sys.stderr)
-                  sys.exit(1)
-              html = html.replace("boot();", hook_js + "\n                boot();", 1)
-
-          # 3. Verify all inline <script> blocks with Node.js before saving
-          scripts = re.findall(
-              r"<script(?![^>]*\bsrc=)(?![^>]*application/ld\+json)[^>]*>(.*?)</script>",
-              html,
-              re.S | re.I,
+          # 1. Direct Google Fonts OFL Variable TTFs
+          download_font(
+              "https://raw.githubusercontent.com/google/fonts/main/ofl/grandstander/Grandstander%5Bwght%5D.ttf",
+              "Grandstander[wght].ttf",
           )
-          for idx, code in enumerate(scripts):
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(code)
-                  tmp_path = tf.name
-              res = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
-              if res.returncode != 0:
-                  print(f"JS Syntax Error in script #{idx + 1}:\n{res.stderr}", file=sys.stderr)
-                  sys.exit(1)
+          download_font(
+              "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf",
+              "Nunito[wght].ttf",
+          )
 
-          with open("index.html", "w", encoding="utf-8") as f:
-              f.write(html)
-          print(f"Verified {len(scripts)} script blocks and enabled auto-font support in index.html.")
+          # 2. Fetch Geist Rounded (Goeist Sans) variable TTF from shadcn-labs/goeist-font
+          try:
+              tree_json = json.loads(
+                  fetch_bytes("https://api.github.com/repos/shadcn-labs/goeist-font/git/trees/main?recursive=1").decode("utf-8")
+              )
+              ttf_paths = [
+                  item["path"]
+                  for item in tree_json.get("tree", [])
+                  if item.get("type") == "blob" and item["path"].lower().endswith(".ttf")
+              ]
+              # Prioritize variable Goeist Sans TTF
+              candidates = sorted(
+                  ttf_paths,
+                  key=lambda p: (
+                      0 if "variable" in p.lower() or "[" in p else 1,
+                      0 if "sans" in p.lower() else 1,
+                      len(p),
+                  ),
+              )
+              for path in candidates:
+                  if "mono" in path.lower() or "serif" in path.lower():
+                      continue
+                  raw_url = f"https://raw.githubusercontent.com/shadcn-labs/goeist-font/main/{urllib.request.quote(path)}"
+                  fname = os.path.basename(path)
+                  if download_font(raw_url, fname):
+                      break
+          except Exception as err:
+              print(f"Could not auto-fetch Goeist (Geist Rounded): {err}")
 
-      - name: Commit updated index.html
+          # 3. Auto-register any newly downloaded variable fonts into data/fonts.json
+          FRIENDLY_LABELS = {
+              "wght": "Thickness (Weight)",
+              "wdth": "Width (Stretch)",
+              "ROND": "Font Roundness (ROND)",
+              "slnt": "Slant (Tilt)",
+              "opsz": "Optical Size (opsz)",
+              "GRAD": "Grade (GRAD)",
+              "ital": "Italic (ital)",
+          }
+          AXIS_UNITS = {"wdth": "%", "ROND": "%", "slnt": "°"}
+
+          def clean_num(val):
+              val = round(float(val), 2)
+              return int(val) if val.is_integer() else val
+
+          def smart_step(min_v, max_v, tag):
+              span = abs(float(max_v) - float(min_v))
+              if tag in ("ital", "WONK") and span <= 1:
+                  return 1
+              if span <= 2:
+                  return 0.05
+              if span <= 15:
+                  return 0.5
+              return 1
+
+          def get_name_record(tt, name_id):
+              if "name" not in tt:
+                  return None
+              for pid, eid, lid in [(3, 1, 0x0409), (1, 0, 0)]:
+                  rec = tt["name"].getName(name_id, pid, eid, lid)
+                  if rec and rec.toUnicode().strip():
+                      return rec.toUnicode().strip()
+              return None
+
+          def extract_font_name(tt, filename):
+              for nid in (16, 1, 4):
+                  val = get_name_record(tt, nid)
+                  if val:
+                      return re.sub(r"\s+", " ", val).strip()
+              stem = os.path.splitext(filename)[0]
+              stem = re.sub(r"\[[^\]]*\]", "", stem)
+              return re.sub(r"[-_]+", " ", stem).strip() or filename
+
+          def make_slug(text, existing_ids):
+              base = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "custom-font"
+              slug, n = base, 2
+              while slug in existing_ids:
+                  slug = f"{base}-{n}"
+                  n += 1
+              return slug
+
+          with open(DATA_PATH, "r", encoding="utf-8") as f:
+              raw_data = json.load(f)
+
+          if isinstance(raw_data, list):
+              fonts_list = raw_data
+          else:
+              wrapper_key = "fonts" if isinstance(raw_data.get("fonts"), list) else next(
+                  k for k, v in raw_data.items() if isinstance(v, list)
+              )
+              fonts_list = raw_data[wrapper_key]
+
+          sample_font = next((x for x in fonts_list if isinstance(x, dict)), {})
+          raw_axes = sample_font.get("axes")
+          axes_is_dict = isinstance(raw_axes, dict)
+          sample_axis = (
+              next((v for v in raw_axes.values() if isinstance(v, dict)), {})
+              if axes_is_dict
+              else (raw_axes[0] if isinstance(raw_axes, list) and raw_axes else {})
+          )
+
+          min_key = "min" if "min" in sample_axis else ("minValue" if "minValue" in sample_axis else "min")
+          max_key = "max" if "max" in sample_axis else ("maxValue" if "maxValue" in sample_axis else "max")
+          def_key = (
+              "default" if "default" in sample_axis
+              else ("def" if "def" in sample_axis else ("defaultValue" if "defaultValue" in sample_axis else "default"))
+          )
+          label_key = "label" if "label" in sample_axis else ("name" if "name" in sample_axis else None)
+          include_tag = (not axes_is_dict) or ("tag" in sample_axis)
+          include_step = ("step" in sample_axis) or (not sample_axis)
+          include_unit = ("unit" in sample_axis) or (not sample_axis)
+
+          existing_files = {
+              os.path.normpath(str(item["file"])).replace("\\", "/").lstrip("./")
+              for item in fonts_list
+              if isinstance(item, dict) and item.get("file")
+          }
+          existing_ids = {str(item["id"]) for item in fonts_list if isinstance(item, dict) and item.get("id")}
+
+          added = 0
+          for fname in sorted(os.listdir(FONTS_DIR)):
+              if not fname.lower().endswith((".ttf", ".otf", ".woff2")):
+                  continue
+              norm_rel = f"{FONTS_DIR}/{fname}"
+              if norm_rel in existing_files:
+                  continue
+              try:
+                  tt = TTFont(os.path.join(FONTS_DIR, fname), lazy=True)
+              except Exception:
+                  continue
+              if "fvar" not in tt or not tt["fvar"].axes:
+                  tt.close()
+                  continue
+
+              font_name = extract_font_name(tt, fname)
+              font_id = make_slug(font_name, existing_ids)
+              axes_out = {} if axes_is_dict else []
+              tags_seen = []
+
+              for ax in tt["fvar"].axes:
+                  tag = ax.axisTag
+                  tags_seen.append(tag)
+                  min_v, max_v, def_v = clean_num(ax.minValue), clean_num(ax.maxValue), clean_num(ax.defaultValue)
+                  ax_label = FRIENDLY_LABELS.get(tag) or f"Axis ({tag})"
+                  ax_obj = {}
+                  if include_tag:
+                      ax_obj["tag"] = tag
+                  if label_key:
+                      ax_obj[label_key] = ax_label
+                  elif not sample_axis:
+                      ax_obj["label"] = ax_label
+                  ax_obj[min_key] = min_v
+                  ax_obj[max_key] = max_v
+                  ax_obj[def_key] = def_v
+                  if include_step:
+                      ax_obj["step"] = smart_step(min_v, max_v, tag)
+                  if include_unit:
+                      ax_obj["unit"] = AXIS_UNITS.get(tag, "")
+                  if axes_is_dict:
+                      axes_out[tag] = ax_obj
+                  else:
+                      axes_out.append(ax_obj)
+
+              tt.close()
+              entry = {
+                  "id": font_id,
+                  "name": font_name,
+                  "family": f'"{font_name}", system-ui, -apple-system, sans-serif',
+                  "file": norm_rel,
+                  "axes": axes_out,
+              }
+              if "axisOrder" in sample_font:
+                  entry["axisOrder"] = tags_seen
+              if "source" in sample_font:
+                  entry["source"] = "OFL"
+              if "license" in sample_font:
+                  entry["license"] = "SIL OFL 1.1"
+
+              fonts_list.append(entry)
+              existing_files.add(norm_rel)
+              existing_ids.add(font_id)
+              added += 1
+              print(f"Registered: {font_name} ({tags_seen})")
+
+          if added > 0:
+              with open(DATA_PATH, "w", encoding="utf-8") as f:
+                  json.dump(raw_data, f, indent=2, ensure_ascii=False)
+                  f.write("\n")
+              print(f"Updated {DATA_PATH} with {added} new font(s).")
+
+      - name: Commit downloaded fonts and updated data/fonts.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add assets/fonts data/fonts.json
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "feat: enable cache-free dynamic loading for auto-registered variable fonts"
+            git commit -m "feat(fonts): add Grandstander, Nunito, and Geist Rounded variable fonts"
             git push
           fi
