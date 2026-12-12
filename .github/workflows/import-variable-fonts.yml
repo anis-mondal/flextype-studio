@@ -1,4 +1,4 @@
-name: Fix Floating Dock Layout & Ellipsis
+name: Fix Initial Boot Flash & Smooth Panel Reveal
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-dock:
+  fix-flash:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Patch floating dock CSS in index.html
+      - name: Patch index.html to eliminate Copy Style button flash on refresh
         shell: python
         run: |
           import re
@@ -27,75 +27,125 @@ jobs:
           with open("index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          START_M = "/* === FLOATING DOCK FIX CSS START === */"
-          END_M = "/* === FLOATING DOCK FIX CSS END === */"
-
-          dock_fix_css = r'''/* === FLOATING DOCK FIX CSS START === */
-              .float-dock {
-                width: max-content !important;
-                max-width: min(calc(100vw - 28px), 360px) !important;
-                flex-wrap: nowrap !important;
-                align-items: center !important;
-                box-sizing: border-box !important;
-              }
-              #dock-export {
-                flex: 1 1 auto !important;
-                min-width: 0 !important;
-                max-width: 100% !important;
-                min-height: max(46px, 3.15rem) !important;
-                height: auto !important;
-                padding: 0.65rem 1.15rem !important;
-                gap: 8px !important;
-                display: inline-flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                white-space: nowrap !important;
-                overflow: hidden !important;
-              }
-              #dock-export .svg-ic {
-                flex: 0 0 auto !important;
-                width: 1.25em !important;
-                height: 1.25em !important;
-              }
-              #dock-export > span {
-                display: block !important;
-                min-width: 0 !important;
-                overflow: hidden !important;
-                text-overflow: ellipsis !important;
-                white-space: nowrap !important;
-                line-height: 1.25 !important;
-              }
-              .float-dock .btn.round {
-                flex: 0 0 auto !important;
-                width: max(46px, 3.15rem) !important;
-                height: max(46px, 3.15rem) !important;
-                min-width: max(46px, 3.15rem) !important;
-                min-height: max(46px, 3.15rem) !important;
-                aspect-ratio: 1 / 1 !important;
-                padding: 0 !important;
-                border-radius: 999px;
-              }
-              /* === FLOATING DOCK FIX CSS END === */'''
-
-          # Also ensure round dock buttons keep perfect circle radius when resting after spring release
-          html = html.replace(
-              "const restR = isStat ? 22 : (isRound ? 23 : 16);",
-              "const restR = isStat ? 22 : (isRound ? Math.max(23, Math.round((el.offsetHeight || 46) / 2)) : 16);"
-          )
-
-          pattern = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
-          if pattern.search(html):
-              html = pattern.sub(lambda _: dock_fix_css, html, count=1)
-          else:
-              anchor = "</style>"
-              if anchor not in html:
-                  print("Anchor </style> not found in index.html", file=sys.stderr)
+          def upsert(src, start_m, end_m, block, anchor):
+              pattern = re.compile(re.escape(start_m) + r".*?" + re.escape(end_m), re.S)
+              if pattern.search(src):
+                  return pattern.sub(lambda _: block, src, count=1)
+              if anchor not in src:
+                  print(f"Anchor not found: {anchor}", file=sys.stderr)
                   sys.exit(1)
-              html = html.replace(anchor, dock_fix_css + "\n" + anchor, 1)
+              return src.replace(anchor, block + "\n" + anchor, 1)
+
+          # 1. Mark documentElement as is-booting immediately in <head> before first paint
+          if "classList.add('has-js', 'is-booting')" not in html:
+              html = html.replace(
+                  "document.documentElement.classList.add('has-js');",
+                  "document.documentElement.classList.add('has-js', 'is-booting');",
+                  1,
+              )
+
+          # 2. Hide panels and floating dock cleanly while sliders are being hydrated
+          flash_css = r'''/* === BOOT FLASH FIX CSS START === */
+              html.is-booting .panel,
+              html.is-booting .float-dock {
+                opacity: 0 !important;
+                visibility: hidden !important;
+                transform: translate3d(0, 30px, 0) scale(0.96) !important;
+                transition: none !important;
+                pointer-events: none !important;
+              }
+              html.is-booting #sliders-stack {
+                min-height: 420px;
+              }
+              /* === BOOT FLASH FIX CSS END === */'''
+
+          # 3. Release is-booting right after sliders populate and replay smooth spring reveal
+          flash_js = r'''/* === BOOT FLASH FIX JS START === */
+                (() => {
+                  const rootEl = document.documentElement;
+                  const slidersEl = document.getElementById('sliders-stack');
+                  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                  let revealed = false;
+
+                  function releaseAndReveal() {
+                    if (revealed) return;
+                    revealed = true;
+
+                    const panels = [...document.querySelectorAll('main .panel')];
+
+                    if (!reduce) {
+                      // Reset panels to initial hidden reveal pose while still locked (no flash)
+                      panels.forEach((p) => {
+                        p.classList.remove('is-in');
+                        p.classList.add('fx-reveal', 'fx-pop');
+                        p.style.transitionDelay = '';
+                      });
+                    }
+
+                    // Force layout settle with full slider heights, then unlock
+                    void document.body.offsetHeight;
+                    rootEl.classList.remove('is-booting');
+
+                    // Re-measure ambient shapes & slider tracks after full layout is ready
+                    window.dispatchEvent(new Event('resize'));
+
+                    if (reduce || !('IntersectionObserver' in window)) {
+                      panels.forEach((p) => p.classList.remove('fx-reveal', 'fx-pop', 'is-in'));
+                      return;
+                    }
+
+                    let visibleOrder = 0;
+                    const revealPanel = (p) => {
+                      if (p.dataset.bootDone) return;
+                      p.dataset.bootDone = '1';
+                      const delay = Math.min(visibleOrder * 75, 225);
+                      visibleOrder++;
+                      p.style.transitionDelay = delay + 'ms';
+                      requestAnimationFrame(() => p.classList.add('is-in'));
+                      setTimeout(() => {
+                        p.classList.remove('fx-reveal', 'fx-pop', 'is-in');
+                        p.style.transitionDelay = '';
+                      }, delay + 760);
+                    };
+
+                    const panelIO = new IntersectionObserver((entries) => {
+                      entries.forEach((en) => {
+                        if (!en.isIntersecting) return;
+                        revealPanel(en.target);
+                        panelIO.unobserve(en.target);
+                      });
+                    }, { rootMargin: '0px 0px -5% 0px', threshold: 0.04 });
+
+                    panels.forEach((p) => panelIO.observe(p));
+                  }
+
+                  if (slidersEl && slidersEl.children.length > 0) {
+                    requestAnimationFrame(releaseAndReveal);
+                  } else if (slidersEl && 'MutationObserver' in window) {
+                    const mo = new MutationObserver(() => {
+                      if (slidersEl.children.length > 0) {
+                        mo.disconnect();
+                        requestAnimationFrame(releaseAndReveal);
+                      }
+                    });
+                    mo.observe(slidersEl, { childList: true });
+                    // Safety fallback so page never stays hidden on slow network
+                    setTimeout(() => {
+                      mo.disconnect();
+                      releaseAndReveal();
+                    }, 1600);
+                  } else {
+                    requestAnimationFrame(releaseAndReveal);
+                  }
+                })();
+                /* === BOOT FLASH FIX JS END === */'''
+
+          html = upsert(html, "/* === BOOT FLASH FIX CSS START === */", "/* === BOOT FLASH FIX CSS END === */", flash_css, "</style>")
+          html = upsert(html, "/* === BOOT FLASH FIX JS START === */", "/* === BOOT FLASH FIX JS END === */", flash_js, "boot();")
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print("Successfully patched floating dock layout and ellipsis.")
+          print("Successfully patched index.html to prevent initial boot flash.")
 
       - name: Commit updated index.html
         run: |
@@ -105,6 +155,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "fix: keep floating dock Export TTF single-line with ellipsis and circular icon buttons"
+            git commit -m "fix: eliminate Copy Style button flash on page refresh with synchronized reveal"
             git push
           fi
