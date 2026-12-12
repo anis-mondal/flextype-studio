@@ -1,4 +1,4 @@
-name: Build Material You Expressive README
+name: Restore index.html, Update README & Add License
 
 on:
   workflow_dispatch:
@@ -7,262 +7,85 @@ permissions:
   contents: write
 
 jobs:
-  build-readme:
+  restore-and-setup:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout full history
         uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          fetch-depth: 0
 
-      - name: Generate Material You Expressive SVG cards and README.md
-        shell: python
+      - name: Reset to good commit 5d2a18e, update README.md, and add MIT LICENSE
         run: |
-          import os
+          set -e
 
-          os.makedirs("assets/readme", exist_ok=True)
+          # Verify parent commit 5d2a18e exists before resetting
+          git cat-file -e 5d2a18e^{commit}
 
-          THEMES = {
-              "light": {
-                  "bg": "#fff7fa",
-                  "surf": "#f7eaf3",
-                  "surf_hi": "#f1e5ee",
-                  "ink": "#352d35",
-                  "muted": "#665c65",
-                  "pri": "#78527c",
-                  "on_pri": "#fff7fa",
-                  "pri_c": "#f5c5f7",
-                  "on_pri_c": "#5d3862",
-                  "sec_c": "#f4dbf2",
-                  "on_sec_c": "#5c495c",
-                  "t_green": "#bbefc2",
-                  "on_green": "#2b5a38",
-                  "t_blue": "#b6ccff",
-                  "on_blue": "#2d426d",
-                  "t_orange": "#ffb192",
-                  "on_orange": "#633019",
-                  "t_teal": "#a8f0e9",
-                  "on_teal": "#025c57",
-                  "stroke": "#e5d5e3",
-              },
-              "dark": {
-                  "bg": "#110d11",
-                  "surf": "#1e181e",
-                  "surf_hi": "#251f25",
-                  "ink": "#f0e1ec",
-                  "muted": "#b4a7b1",
-                  "pri": "#e0bbe1",
-                  "on_pri": "#3f2443",
-                  "pri_c": "#644667",
-                  "on_pri_c": "#fed7ff",
-                  "sec_c": "#3a2c3b",
-                  "on_sec_c": "#e6d2e5",
-                  "t_green": "#375a3e",
-                  "on_green": "#c5edc9",
-                  "t_blue": "#435274",
-                  "on_blue": "#d9e3ff",
-                  "t_orange": "#754733",
-                  "on_orange": "#ffdccf",
-                  "t_teal": "#265b57",
-                  "on_teal": "#b8eee8",
-                  "stroke": "#332933",
-              },
-          }
+          # Remove bad commit 79f315e (and this one-time workflow commit) to restore index.html
+          git reset --hard 5d2a18e
 
-          FONT = "Google Sans, Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
-
-          def write_file(path, content):
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(content.strip() + "\n")
-
-          for mode, c in THEMES.items():
-              # 1. Hero Banner SVG
-              hero_svg = (
-                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="900" height="260" role="img" aria-label="FlexType Studio">'
-                  '<defs>'
-                  '<clipPath id="hc"><rect x="0" y="0" width="900" height="260" rx="34"/></clipPath>'
-                  '</defs>'
-                  '<g clip-path="url(#hc)">'
-                  '<rect width="900" height="260" rx="34" fill="' + c["surf"] + '"/>'
-                  '<circle cx="810" cy="40" r="145" fill="' + c["pri_c"] + '" opacity="0.55"/>'
-                  '<circle cx="725" cy="240" r="95" fill="' + c["t_teal"] + '" opacity="0.45"/>'
-                  '<circle cx="60" cy="245" r="78" fill="' + c["t_orange"] + '" opacity="0.35"/>'
-                  '<rect x="44" y="38" width="232" height="32" rx="16" fill="' + c["pri_c"] + '"/>'
-                  '<text x="160" y="59" text-anchor="middle" font-family="' + FONT + '" font-size="13" font-weight="700" fill="' + c["on_pri_c"] + '">MATERIAL YOU EXPRESSIVE</text>'
-                  '<text x="44" y="132" font-family="' + FONT + '" font-size="52" font-weight="800" letter-spacing="-1.2" fill="' + c["ink"] + '">FlexType <tspan fill="' + c["pri"] + '">Studio</tspan></text>'
-                  '<text x="44" y="172" font-family="' + FONT + '" font-size="18" font-weight="500" fill="' + c["muted"] + '">Customize variable fonts live, inspect font metadata, and export valid</text>'
-                  '<text x="44" y="198" font-family="' + FONT + '" font-size="18" font-weight="500" fill="' + c["muted"] + '">static TTF &amp; OTF files directly in your browser.</text>'
-                  '<rect x="44" y="216" width="108" height="24" rx="12" fill="' + c["t_green"] + '"/>'
-                  '<text x="98" y="232" text-anchor="middle" font-family="' + FONT + '" font-size="12" font-weight="700" fill="' + c["on_green"] + '">25+ OFL Fonts</text>'
-                  '<rect x="162" y="216" width="134" height="24" rx="12" fill="' + c["t_blue"] + '"/>'
-                  '<text x="229" y="232" text-anchor="middle" font-family="' + FONT + '" font-size="12" font-weight="700" fill="' + c["on_blue"] + '">HarfBuzz WASM</text>'
-                  '<rect x="306" y="216" width="118" height="24" rx="12" fill="' + c["t_orange"] + '"/>'
-                  '<text x="365" y="232" text-anchor="middle" font-family="' + FONT + '" font-size="12" font-weight="700" fill="' + c["on_orange"] + '">TTF &amp; OTF Export</text>'
-                  '</g>'
-                  '<rect x="1" y="1" width="898" height="258" rx="33" fill="none" stroke="' + c["stroke"] + '" stroke-width="1.5"/>'
-                  '</svg>'
-              )
-              write_file(f"assets/readme/hero-{mode}.svg", hero_svg)
-
-              # 2. Big Distinct Primary Website Launch Button SVG (Prominent Pill)
-              cta_svg = (
-                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" width="380" height="64" role="img" aria-label="Open FlexType Studio Website">'
-                  '<rect x="2" y="2" width="376" height="60" rx="30" fill="' + c["pri"] + '"/>'
-                  '<circle cx="34" cy="32" r="18" fill="' + c["on_pri"] + '" opacity="0.18"/>'
-                  '<path d="M27 32h14m-5-5 5 5-5 5" fill="none" stroke="' + c["on_pri"] + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
-                  '<text x="66" y="38" font-family="' + FONT + '" font-size="20" font-weight="800" letter-spacing="-0.2" fill="' + c["on_pri"] + '">Open FlexType Studio</text>'
-                  '<rect x="292" y="18" width="68" height="28" rx="14" fill="' + c["on_pri"] + '" opacity="0.22"/>'
-                  '<text x="326" y="37" text-anchor="middle" font-family="' + FONT + '" font-size="13" font-weight="700" fill="' + c["on_pri"] + '">LIVE ↗</text>'
-                  '</svg>'
-              )
-              write_file(f"assets/readme/cta-launch-{mode}.svg", cta_svg)
-
-              # 3. Smaller Secondary Tonal Buttons
-              btn_fonts_svg = (
-                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 40" width="176" height="40" role="img" aria-label="Browse Fonts">'
-                  '<rect x="1" y="1" width="174" height="38" rx="19" fill="' + c["sec_c"] + '"/>'
-                  '<text x="88" y="25" text-anchor="middle" font-family="' + FONT + '" font-size="14" font-weight="700" fill="' + c["on_sec_c"] + '">Browse Fonts</text>'
-                  '</svg>'
-              )
-              write_file(f"assets/readme/btn-fonts-{mode}.svg", btn_fonts_svg)
-
-              btn_profile_svg = (
-                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 40" width="176" height="40" role="img" aria-label="Anis Mondal Profile">'
-                  '<rect x="1" y="1" width="174" height="38" rx="19" fill="' + c["sec_c"] + '"/>'
-                  '<text x="88" y="25" text-anchor="middle" font-family="' + FONT + '" font-size="14" font-weight="700" fill="' + c["on_sec_c"] + '">By @anis-mondal</text>'
-                  '</svg>'
-              )
-              write_file(f"assets/readme/btn-profile-{mode}.svg", btn_profile_svg)
-
-              # 4. Feature Cards (2x2 Expressive Grid)
-              cards = [
-                  ("card-axes", c["t_green"], c["on_green"], "VARIABLE AXES", "Live Site-Wide Tuning",
-                   "Adjust Weight, Roundness, Width, Slant,", "and Optical Size with per-slider Reset pills."),
-                  ("card-export", c["t_orange"], c["on_orange"], "INSTANT EXPORT", "Valid TTF &amp; OTF Builder",
-                   "HarfBuzz WASM builds static TTF in ms,", "plus full OpenType CFF (.otf) conversion."),
-                  ("card-style", c["t_teal"], c["on_teal"], "PORTABLE PRESETS", "Copy, Import &amp; Drag-Drop",
-                   "Copy any customization as a style code or", "drag-and-drop your own variable TTF/OTF."),
-                  ("card-viewer", c["t_blue"], c["on_blue"], "INSPECTOR", "Font Viewer &amp; Metadata",
-                   "Preview static or variable fonts with live", "waterfalls, glyph counts, axes &amp; license."),
-              ]
-
-              for slug, pill_bg, pill_fg, badge, title, l1, l2 in cards:
-                  card_svg = (
-                      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 190" width="440" height="190" role="img" aria-label="' + title + '">'
-                      '<defs><clipPath id="cc-' + slug + '"><rect x="0" y="0" width="440" height="190" rx="30"/></clipPath></defs>'
-                      '<g clip-path="url(#cc-' + slug + ')">'
-                      '<rect width="440" height="190" rx="30" fill="' + c["surf"] + '"/>'
-                      '<circle cx="405" cy="175" r="90" fill="' + pill_bg + '" opacity="0.42"/>'
-                      '<rect x="26" y="24" width="138" height="26" rx="13" fill="' + pill_bg + '"/>'
-                      '<text x="95" y="41" text-anchor="middle" font-family="' + FONT + '" font-size="11" font-weight="800" fill="' + pill_fg + '">' + badge + '</text>'
-                      '<text x="26" y="92" font-family="' + FONT + '" font-size="24" font-weight="800" letter-spacing="-0.4" fill="' + c["ink"] + '">' + title + '</text>'
-                      '<text x="26" y="126" font-family="' + FONT + '" font-size="15" font-weight="500" fill="' + c["muted"] + '">' + l1 + '</text>'
-                      '<text x="26" y="149" font-family="' + FONT + '" font-size="15" font-weight="500" fill="' + c["muted"] + '">' + l2 + '</text>'
-                      '</g>'
-                      '<rect x="1" y="1" width="438" height="188" rx="29" fill="none" stroke="' + c["stroke"] + '" stroke-width="1.5"/>'
-                      '</svg>'
-                  )
-                  write_file(f"assets/readme/{slug}-{mode}.svg", card_svg)
-
-              # 5. Tech Stack / Experience Card
-              stack_svg = (
-                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 132" width="900" height="132" role="img" aria-label="Built With">'
-                  '<rect x="1" y="1" width="898" height="130" rx="30" fill="' + c["surf"] + '" stroke="' + c["stroke"] + '" stroke-width="1.5"/>'
-                  '<text x="34" y="44" font-family="' + FONT + '" font-size="16" font-weight="800" fill="' + c["ink"] + '">Powered By Open Web Standards</text>'
-                  '<rect x="34" y="64" width="154" height="36" rx="18" fill="' + c["pri_c"] + '"/>'
-                  '<text x="111" y="87" text-anchor="middle" font-family="' + FONT + '" font-size="13" font-weight="700" fill="' + c["on_pri_c"] + '">HarfBuzz WASM</text>'
-                  '<rect x="198" y="64" width="166" height="36" rx="18" fill="' + c["t_green"] + '"/>'
-                  '<text x="281" y="87" text-anchor="middle" font-family="' + FONT + '" font-size="13" font-weight="700" fill="' + c["on_green"] + '">Pyodide + fontTools</text>'
-                  '<rect x="374" y="64" width="154" height="36" rx="18" fill="' + c["t_blue"] + '"/>'
-                  '<text x="451" y="87" text-anchor="middle" font-family="' + FONT + '" font-size="13" font-weight="700" fill="' + c["on_blue"] + '">6 Accent Themes</text>'
-                  '<rect x="538" y="64" width="166" height="36" rx="18" fill="' + c["t_orange"] + '"/>'
-                  '<text x="621" y="87" text-anchor="middle" font-family="' + FONT + '" font-size="13" font-weight="700" fill="' + c["on_orange"] + '">Spring Touch &amp; Haptics</text>'
-                  '<rect x="714" y="64" width="152" height="36" rx="18" fill="' + c["t_teal"] + '"/>'
-                  '<text x="790" y="87" text-anchor="middle" font-family="' + FONT + '" font-size="13" font-weight="700" fill="' + c["on_teal"] + '">GitHub Pages</text>'
-                  '</svg>'
-              )
-              write_file(f"assets/readme/stack-{mode}.svg", stack_svg)
-
-          readme_md = """<div align="center">
-
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-            <img src="assets/readme/hero-light.svg" width="100%" alt="FlexType Studio — Variable Font Customizer">
-          </picture>
-
-          <br><br>
-
-          <a href="https://anis-mondal.github.io/flextype-studio/">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cta-launch-dark.svg">
-              <img src="assets/readme/cta-launch-light.svg" height="58" alt="Open FlexType Studio Website">
-            </picture>
-          </a>
-
-          <br><br>
-
-          <a href="https://github.com/anis-mondal/flextype-studio/tree/main/assets/fonts">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-fonts-dark.svg">
-              <img src="assets/readme/btn-fonts-light.svg" height="38" alt="Browse Fonts">
-            </picture>
-          </a>&nbsp;&nbsp;<a href="https://github.com/anis-mondal">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-profile-dark.svg">
-              <img src="assets/readme/btn-profile-light.svg" height="38" alt="By @anis-mondal">
-            </picture>
-          </a>
-
-          <br><br>
-
-          <a href="https://anis-mondal.github.io/flextype-studio/">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="assets/readme/card-axes-dark.svg">
-              <img src="assets/readme/card-axes-light.svg" width="49%" alt="Live Variable Axes">
-            </picture>
-          </a>&nbsp;<a href="https://anis-mondal.github.io/flextype-studio/">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="assets/readme/card-export-dark.svg">
-              <img src="assets/readme/card-export-light.svg" width="49%" alt="Instant TTF and OTF Export">
-            </picture>
-          </a>
-
-          <a href="https://anis-mondal.github.io/flextype-studio/">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="assets/readme/card-style-dark.svg">
-              <img src="assets/readme/card-style-light.svg" width="49%" alt="Copy, Import and Drag-Drop">
-            </picture>
-          </a>&nbsp;<a href="https://anis-mondal.github.io/flextype-studio/">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="assets/readme/card-viewer-dark.svg">
-              <img src="assets/readme/card-viewer-light.svg" width="49%" alt="Font Viewer and Inspector">
-            </picture>
-          </a>
-
-          <br>
-
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="assets/readme/stack-dark.svg">
-            <img src="assets/readme/stack-light.svg" width="100%" alt="Powered By Open Web Standards">
-          </picture>
-
+          cat << 'EOF' > README.md
+          <div align="center">
+            <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg"><img src="assets/readme/hero-light.svg" width="100%" alt="FlexType Studio — Variable Font Customizer"></picture><br>
+            <a href="https://anis-mondal.github.io/flextype-studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/cta-launch-dark.svg"><img src="assets/readme/cta-launch-light.svg" width="310" alt="Open FlexType Studio Website"></picture></a><br>
+            <a href="https://github.com/anis-mondal/flextype-studio/tree/main/assets/fonts"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-fonts-dark.svg"><img src="assets/readme/btn-fonts-light.svg" width="148" alt="Browse Fonts"></picture></a>&nbsp;<a href="https://github.com/anis-mondal"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-profile-dark.svg"><img src="assets/readme/btn-profile-light.svg" width="148" alt="By @anis-mondal"></picture></a>
           </div>
-          """
-          import textwrap
-          write_file("README.md", textwrap.dedent(readme_md))
-          print("Generated Material You Expressive SVGs and README.md successfully.")
 
-      - name: Commit README and SVG cards
-        run: |
+          ---
+
+          ## Features
+
+          - **25+ Open-Source Variable Fonts** — Preloaded with Google Sans Flex, Roboto Flex, Roboto Serif, Inter, Recursive, Fraunces, Plus Jakarta Sans, Bricolage Grotesque, Noto Sans Bengali, Anek Bangla, and more (all under SIL Open Font License 1.1).
+          - **Live Site-Wide Customization** — Every slider (`ROND`, `wght`, `wdth`, `slnt`, `opsz`, `GRAD`, etc.) updates typography across the entire interface in real time, with a per-slider **Reset** pill that appears whenever a value changes from default.
+          - **Instant TTF & OTF Export** — Generates valid, instanced static `.ttf` fonts in milliseconds using **HarfBuzz WebAssembly (`hb-subset.wasm`)**, with automatic **Pyodide + `fontTools`** fallback and genuine OpenType CFF (`.otf`) conversion. Output filenames automatically reflect your customized axes.
+          - **Drag-and-Drop Custom Font Import** — Tap or drag-and-drop any variable `.ttf` or `.otf` file directly onto the importer to customize it live. Non-variable fonts trigger an automatic warning.
+          - **Portable Copy & Import Styles** — Save your exact font and slider setup as a compact style code (`FLEXTYPE_STYLE|...`) and restore it anytime with one tap.
+          - **Font Viewer & Inspector** — Drop or open any static or variable font (`.ttf`, `.otf`, `.woff`, `.woff2`) to test custom specimens, multi-size waterfalls, and full metadata (family, glyph count, UPM, weight class, axes, designer, and license) without changing the page font.
+
+          ## Design & UI Experience
+
+          - **Material You Expressive Aesthetics** — Built with dynamic pill-to-squircle surfaces, morphing polar-wave icon blobs, and 3-layer scroll-driven ambient shapes.
+          - **6 Accent Themes & Morphing Dark Mode** — Switch seamlessly between Purple, Blue, Green, Pink, Orange, and Teal accents, paired with a spring-animated Sun-to-Moon theme toggle.
+          - **Tactile Touch Physics & Haptics** — Features 4ms sub-stepped spring press physics, a responsive floating mobile dock, and crisp brightness-slider style haptic ticks on supported devices.
+
+          ## License
+
+          The source code of FlexType Studio is licensed under the [MIT License](LICENSE). Bundled fonts in `assets/fonts/` remain under their respective open-source licenses (SIL OFL 1.1).
+
+          ---
+
+          <div align="center">
+            <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/stack-dark.svg"><img src="assets/readme/stack-light.svg" width="100%" alt="Powered By Open Web Standards"></picture>
+          </div>
+          EOF
+
+          cat << 'EOF' > LICENSE
+          MIT License
+
+          Copyright (c) 2026 Anis Mondal
+
+          Permission is hereby granted, free of charge, to any person obtaining a copy
+          of this software and associated documentation files (the "Software"), to deal
+          in the Software without restriction, including without limitation the rights
+          to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+          copies of the Software, and to permit persons to whom the Software is
+          furnished to do so, subject to the following conditions:
+
+          The above copyright notice and this permission notice shall be included in all
+          copies or substantial portions of the Software.
+
+          THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+          IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+          FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+          AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+          LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+          OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+          SOFTWARE.
+          EOF
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md assets/readme
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-          else
-            git commit -m "docs: add Material You Expressive SVG cards and prominent launch button to README"
-            git push
-          fi
+          git add README.md LICENSE
+          git commit -m "docs: update README layout and add MIT license"
+          git push --force origin main
