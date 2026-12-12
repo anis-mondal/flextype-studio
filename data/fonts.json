@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "fonts": [
+    {
+      "id": "google-sans-flex",
+      "name": "Google Sans Flex",
+      "family": "\"Google Sans Flex\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/google-sans-flex.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap",
+      "axes": {}
+    },
+    {
+      "id": "roboto-flex",
+      "name": "Roboto Flex",
+      "family": "\"Roboto Flex\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/roboto-flex.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,slnt,wdth,wght,GRAD@8..144,-10..0,25..151,100..1000,-200..150&display=swap",
+      "axes": {}
+    },
+    {
+      "id": "roboto-serif",
+      "name": "Roboto Serif",
+      "family": "\"Roboto Serif\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/roboto-serif.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Roboto+Serif:opsz,wdth,wght,GRAD@8..144,50..150,100..900,-50..100&display=swap",
+      "axes": {}
+    },
+    {
+      "id": "inter",
+      "name": "Inter",
+      "family": "\"Inter\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/inter.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap",
+      "axes": {}
+    },
+    {
+      "id": "recursive",
+      "name": "Recursive",
+      "family": "\"Recursive\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/recursive.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap",
+      "axes": {}
+    },
+    {
+      "id": "fraunces",
+      "name": "Fraunces",
+      "family": "\"Fraunces\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/fraunces.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,100..900,0..100,0..1&display=swap",
+      "axes": {}
+    },
+    {
+      "id": "plus-jakarta-sans",
+      "name": "Plus Jakarta Sans",
+      "family": "\"Plus Jakarta Sans\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/plus-jakarta-sans.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap",
+      "axes": {}
+    },
+    {
+      "id": "bricolage-grotesque",
+      "name": "Bricolage Grotesque",
+      "family": "\"Bricolage Grotesque\", system-ui, sans-serif",
+      "license": "OFL-1.1",
+      "file": "assets/fonts/bricolage-grotesque.ttf",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap",
+      "axes": {}
+    }
+  ]
+}
