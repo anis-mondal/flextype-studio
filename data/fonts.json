@@ -752,6 +752,352 @@
           "step": 1
         }
       }
+    },
+    {
+      "id": "asap",
+      "name": "Asap",
+      "family": "\"Asap\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Asap[wdth,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75,
+          "max": 125,
+          "default": 100,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "baloo-2",
+      "name": "Baloo 2",
+      "family": "\"Baloo 2\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Baloo2[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 800,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "baloo-da-2",
+      "name": "Baloo Da 2",
+      "family": "\"Baloo Da 2\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/BalooDa2[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 800,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "comfortaa",
+      "name": "Comfortaa",
+      "family": "\"Comfortaa\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Comfortaa[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 300,
+          "max": 700,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "dosis",
+      "name": "Dosis",
+      "family": "\"Dosis\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Dosis[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 200,
+          "max": 800,
+          "default": 200,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "doto",
+      "name": "Doto",
+      "family": "\"Doto\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Doto[ROND,wght].ttf",
+      "axes": {
+        "ROND": {
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "step": 1
+        },
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 900,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "dynapuff",
+      "name": "DynaPuff",
+      "family": "\"DynaPuff\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/DynaPuff[wdth,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 700,
+          "default": 400,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75,
+          "max": 100,
+          "default": 100,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "gabarito",
+      "name": "Gabarito",
+      "family": "\"Gabarito\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Gabarito[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "m-plus-1",
+      "name": "M PLUS 1",
+      "family": "\"M PLUS 1\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/MPLUS1[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 100,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "m-plus-2",
+      "name": "M PLUS 2",
+      "family": "\"M PLUS 2\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/MPLUS2[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 100,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "nunito-sans",
+      "name": "Nunito Sans",
+      "family": "\"Nunito Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 200,
+          "max": 1000,
+          "default": 200,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75,
+          "max": 125,
+          "default": 100,
+          "step": 1
+        },
+        "opsz": {
+          "min": 6,
+          "max": 12,
+          "default": 12,
+          "step": 0.5
+        },
+        "YTLC": {
+          "min": 440,
+          "max": 540,
+          "default": 500,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "onest",
+      "name": "Onest",
+      "family": "\"Onest\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Onest[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "parkinsans",
+      "name": "Parkinsans",
+      "family": "\"Parkinsans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Parkinsans[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 300,
+          "max": 800,
+          "default": 300,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "playpen-sans",
+      "name": "Playpen Sans",
+      "family": "\"Playpen Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/PlaypenSans[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 800,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "quicksand",
+      "name": "Quicksand",
+      "family": "\"Quicksand\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Quicksand[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 300,
+          "max": 700,
+          "default": 300,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "shantell-sans",
+      "name": "Shantell Sans",
+      "family": "\"Shantell Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/ShantellSans[BNCE,INFM,SPAC,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 300,
+          "max": 800,
+          "default": 300,
+          "step": 1
+        },
+        "INFM": {
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "step": 1
+        },
+        "BNCE": {
+          "min": -100,
+          "max": 100,
+          "default": 0,
+          "step": 1
+        },
+        "SPAC": {
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "signika-negative",
+      "name": "Signika Negative",
+      "family": "\"Signika Negative\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/SignikaNegative[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 300,
+          "max": 700,
+          "default": 300,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "signika",
+      "name": "Signika",
+      "family": "\"Signika\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Signika[GRAD,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 300,
+          "max": 700,
+          "default": 300,
+          "step": 1
+        },
+        "GRAD": {
+          "min": -30,
+          "max": 0,
+          "default": 0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "sour-gummy",
+      "name": "Sour Gummy",
+      "family": "\"Sour Gummy\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/SourGummy[wdth,wght].ttf",
+      "axes": {
+        "wdth": {
+          "min": 100,
+          "max": 125,
+          "default": 100,
+          "step": 1
+        },
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 900,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "urbanist",
+      "name": "Urbanist",
+      "family": "\"Urbanist\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Urbanist[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        }
+      }
     }
   ]
 }
