@@ -1,10 +1,7 @@
 <div align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg"><img src="assets/readme/hero-light.svg" width="100%" alt="FlexType Studio — Variable Font Customizer"></picture><br>
-  <a href="https://anis-mondal.github.io/flextype-studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/cta-launch-dark.svg"><img src="assets/readme/cta-launch-light.svg" width="310" alt="Open FlexType Studio Website"></picture></a><br>
-  <a href="https://github.com/anis-mondal/flextype-studio/tree/main/assets/fonts"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-fonts-dark.svg"><img src="assets/readme/btn-fonts-light.svg" width="148" alt="Browse Fonts"></picture></a>&nbsp;<a href="https://github.com/anis-mondal"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-profile-dark.svg"><img src="assets/readme/btn-profile-light.svg" width="148" alt="By @anis-mondal"></picture></a>
+  <a href="https://anis-mondal.github.io/flextype-studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/cta-launch-dark.svg"><img src="assets/readme/cta-launch-light.svg" width="310" alt="Open FlexType Studio Website"></picture></a>
 </div>
-
----
 
 ## Features
 
