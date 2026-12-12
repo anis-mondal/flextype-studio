@@ -1,0 +1,144 @@
+name: One-Time Import Variable Flex Fonts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-variable-fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install fontTools and brotli
+        run: python -m pip install --upgrade pip fonttools brotli
+
+      - name: Download variable fonts and generate manifest
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          import urllib.request
+          from fontTools.ttLib import TTFont
+
+          FONT_SOURCES = [
+              {
+                  "id": "google-sans-flex",
+                  "name": "Google Sans Flex",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap",
+              },
+              {
+                  "id": "roboto-flex",
+                  "name": "Roboto Flex",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,slnt,wdth,wght,GRAD@8..144,-10..0,25..151,100..1000,-200..150&display=swap",
+              },
+              {
+                  "id": "roboto-serif",
+                  "name": "Roboto Serif",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Roboto+Serif:opsz,wdth,wght,GRAD@8..144,50..150,100..900,-50..100&display=swap",
+              },
+              {
+                  "id": "inter",
+                  "name": "Inter",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap",
+              },
+              {
+                  "id": "recursive",
+                  "name": "Recursive",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap",
+              },
+              {
+                  "id": "fraunces",
+                  "name": "Fraunces",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,100..900,0..100,0..1&display=swap",
+              },
+              {
+                  "id": "plus-jakarta-sans",
+                  "name": "Plus Jakarta Sans",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap",
+              },
+              {
+                  "id": "bricolage-grotesque",
+                  "name": "Bricolage Grotesque",
+                  "license": "OFL-1.1",
+                  "css_url": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap",
+              },
+          ]
+
+          os.makedirs("assets/fonts", exist_ok=True)
+          os.makedirs("data", exist_ok=True)
+
+          # Legacy User-Agent triggers full variable TTF files from Google Fonts
+          headers = {"User-Agent": "Mozilla/4.0"}
+          manifest_fonts = []
+
+          for entry in FONT_SOURCES:
+              req = urllib.request.Request(entry["css_url"], headers=headers)
+              css_text = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+              urls = re.findall(r"url\((https://fonts\.gstatic\.com/[^)]+\.ttf)\)", css_text)
+              if not urls:
+                  print(f"Skipping {entry['id']}: no TTF URL found")
+                  continue
+
+              ttf_url = urls[-1]
+              rel_path = f"assets/fonts/{entry['id']}.ttf"
+              ttf_req = urllib.request.Request(ttf_url, headers=headers)
+              with urllib.request.urlopen(ttf_req, timeout=60) as resp, open(rel_path, "wb") as out:
+                  out.write(resp.read())
+
+              axes = {}
+              tt = TTFont(rel_path)
+              if "fvar" in tt:
+                  for axis in tt["fvar"].axes:
+                      step = 0.05 if (axis.maxValue - axis.minValue) <= 2 else (
+                          0.5 if axis.axisTag == "slnt" else 1
+                      )
+                      axes[axis.axisTag] = {
+                          "min": round(float(axis.minValue), 3),
+                          "max": round(float(axis.maxValue), 3),
+                          "default": round(float(axis.defaultValue), 3),
+                          "step": step,
+                      }
+              tt.close()
+
+              manifest_fonts.append({
+                  "id": entry["id"],
+                  "name": entry["name"],
+                  "family": f'"{entry["name"]}", system-ui, sans-serif',
+                  "license": entry["license"],
+                  "file": rel_path,
+                  "cssUrl": entry["css_url"],
+                  "axes": axes,
+              })
+              print(f"Imported {entry['name']} -> {rel_path} ({list(axes.keys())})")
+
+          with open("data/fonts.json", "w", encoding="utf-8") as mf:
+              json.dump({"version": 1, "fonts": manifest_fonts}, mf, indent=2, ensure_ascii=False)
+
+      - name: Commit imported fonts and manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fonts data/fonts.json
+          if git diff --cached --quiet; then
+            echo "No font changes to commit."
+          else
+            git commit -m "chore: import variable flex fonts and axis manifest"
+            git push
+          fi
