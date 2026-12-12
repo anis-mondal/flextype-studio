@@ -1,4 +1,4 @@
-name: Sync Variable Fonts, Copy/Paste Style, OTF Export & Font Viewer
+name: Polish FlexType UI, Drag-Drop Import & Import Style
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  sync-and-upgrade:
+  patch-ui:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,155 +18,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install fontTools and brotli
-        run: python -m pip install --upgrade pip fonttools brotli
-
-      - name: Import open-source variable fonts and update data/fonts.json
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: python
-        run: |
-          import json
-          import os
-          import shutil
-          import urllib.request
-          from fontTools.ttLib import TTFont
-
-          FONT_SOURCES = [
-              {"id": "google-sans-flex", "name": "Google Sans Flex", "ofl": "googlesansflex", "local_fallback": "google_sans_flex.ttf"},
-              {"id": "roboto-flex", "name": "Roboto Flex", "ofl": "robotoflex"},
-              {"id": "roboto-serif", "name": "Roboto Serif", "ofl": "robotoserif"},
-              {"id": "inter", "name": "Inter", "ofl": "inter"},
-              {"id": "recursive", "name": "Recursive", "ofl": "recursive"},
-              {"id": "fraunces", "name": "Fraunces", "ofl": "fraunces"},
-              {"id": "plus-jakarta-sans", "name": "Plus Jakarta Sans", "ofl": "plusjakartasans"},
-              {"id": "bricolage-grotesque", "name": "Bricolage Grotesque", "ofl": "bricolagegrotesque"},
-              {"id": "open-sans", "name": "Open Sans", "ofl": "opensans"},
-              {"id": "dm-sans", "name": "DM Sans", "ofl": "dmsans"},
-              {"id": "fredoka", "name": "Fredoka", "ofl": "fredoka"},
-              {"id": "archivo", "name": "Archivo", "ofl": "archivo"},
-              {"id": "outfit", "name": "Outfit", "ofl": "outfit"},
-              {"id": "nunito", "name": "Nunito", "ofl": "nunito"},
-              {"id": "space-grotesk", "name": "Space Grotesk", "ofl": "spacegrotesk"},
-              {"id": "rubik", "name": "Rubik", "ofl": "rubik"},
-              {"id": "jetbrains-mono", "name": "JetBrains Mono", "ofl": "jetbrainsmono"},
-              {"id": "inconsolata", "name": "Inconsolata", "ofl": "inconsolata"},
-              {"id": "source-serif-4", "name": "Source Serif 4", "ofl": "sourceserif4"},
-              {"id": "playfair-display", "name": "Playfair Display", "ofl": "playfairdisplay"},
-              {"id": "montserrat", "name": "Montserrat", "ofl": "montserrat"},
-              {"id": "lexend", "name": "Lexend", "ofl": "lexend"},
-              {"id": "manrope", "name": "Manrope", "ofl": "manrope"},
-              {"id": "work-sans", "name": "Work Sans", "ofl": "worksans"},
-              {"id": "syne", "name": "Syne", "ofl": "syne"},
-              {"id": "geist", "name": "Geist", "ofl": "geist"},
-              {"id": "noto-sans-bengali", "name": "Noto Sans Bengali", "ofl": "notosansbengali"},
-              {"id": "anek-bangla", "name": "Anek Bangla", "ofl": "anekbangla"},
-          ]
-
-          os.makedirs("assets/fonts", exist_ok=True)
-          os.makedirs("data", exist_ok=True)
-
-          api_headers = {
-              "Accept": "application/vnd.github+json",
-              "User-Agent": "FlexType-Studio-Importer",
-          }
-          token = os.environ.get("GH_TOKEN", "").strip()
-          if token:
-              api_headers["Authorization"] = f"Bearer {token}"
-
-          manifest_fonts = []
-
-          for entry in FONT_SOURCES:
-              rel_path = f"assets/fonts/{entry['id']}.ttf"
-
-              if not os.path.exists(rel_path):
-                  downloaded = False
-                  try:
-                      api_url = f"https://api.github.com/repos/google/fonts/contents/ofl/{entry['ofl']}"
-                      req = urllib.request.Request(api_url, headers=api_headers)
-                      with urllib.request.urlopen(req, timeout=30) as resp:
-                          items = json.loads(resp.read().decode("utf-8"))
-
-                      var_files = [
-                          it for it in items
-                          if isinstance(it, dict)
-                          and it.get("name", "").endswith(".ttf")
-                          and "[" in it.get("name", "")
-                          and "Italic" not in it.get("name", "")
-                      ]
-                      if not var_files:
-                          var_files = [
-                              it for it in items
-                              if isinstance(it, dict)
-                              and it.get("name", "").endswith(".ttf")
-                              and "[" in it.get("name", "")
-                          ]
-
-                      if var_files and var_files[0].get("download_url"):
-                          dl_req = urllib.request.Request(
-                              var_files[0]["download_url"],
-                              headers={"User-Agent": "FlexType-Studio-Importer"},
-                          )
-                          with urllib.request.urlopen(dl_req, timeout=60) as r, open(rel_path, "wb") as out:
-                              out.write(r.read())
-                          downloaded = True
-                          print(f"Downloaded {var_files[0]['name']} -> {rel_path}")
-                  except Exception as exc:
-                      print(f"Warning for {entry['id']}: {exc}")
-
-                  fallback = entry.get("local_fallback")
-                  if not downloaded and fallback and os.path.exists(fallback):
-                      shutil.copyfile(fallback, rel_path)
-
-              if not os.path.exists(rel_path):
-                  continue
-
-              try:
-                  tt = TTFont(rel_path)
-                  if "fvar" not in tt or not tt["fvar"].axes:
-                      tt.close()
-                      os.remove(rel_path)
-                      continue
-
-                  axes = {}
-                  for axis in tt["fvar"].axes:
-                      lo = round(float(axis.minValue), 3)
-                      hi = round(float(axis.maxValue), 3)
-                      dv = round(float(axis.defaultValue), 3)
-                      span = hi - lo
-                      step = 0.05 if span <= 2 else (0.5 if axis.axisTag == "slnt" else 1)
-
-                      if entry["id"] == "google-sans-flex" and axis.axisTag == "ROND":
-                          dv = hi
-                      elif axis.axisTag == "wght" and lo <= 450 <= hi:
-                          dv = 450
-
-                      axes[axis.axisTag] = {
-                          "min": lo,
-                          "max": hi,
-                          "default": dv,
-                          "step": step,
-                      }
-                  tt.close()
-
-                  manifest_fonts.append({
-                      "id": entry["id"],
-                      "name": entry["name"],
-                      "family": f'"{entry["name"]}", system-ui, -apple-system, sans-serif',
-                      "file": rel_path,
-                      "axes": axes,
-                  })
-                  print(f"Ready: {entry['name']} ({list(axes.keys())})")
-              except Exception as exc:
-                  print(f"Invalid TTF {entry['id']}: {exc}")
-                  if os.path.exists(rel_path):
-                      os.remove(rel_path)
-
-          with open("data/fonts.json", "w", encoding="utf-8") as mf:
-              json.dump({"version": 5, "fonts": manifest_fonts}, mf, indent=2)
-          print(f"Saved data/fonts.json with {len(manifest_fonts)} fonts.")
-
-      - name: Patch index.html with OTF Support, Copy/Paste Style, and Font Viewer
+      - name: Apply targeted UI and behavior patches to index.html
         shell: python
         run: |
           import re
@@ -184,416 +36,219 @@ jobs:
                   sys.exit(1)
               return src.replace(anchor, block + "\n" + anchor, 1)
 
-          # Update import label to explicitly mention .ttf / .otf
-          html = html.replace("<span>Import Font (.ttf)</span>", "<span>Import Font (.ttf / .otf)</span>")
-
-          svg_block = r'''<!-- === FLEXTYPE EXTRA ICONS START === -->
-                <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.1 8.3 1 12c1.1 3.7 5.5 7 11 7s9.9-3.3 11-7c-1.1-3.7-5.5-7-11-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z"/></symbol>
-                <symbol id="ic-copy" viewBox="0 0 24 24"><path d="M9 2h9a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3ZM4 7a1 1 0 0 1 1 1v11a1 1 0 0 0 1 1h9a1 1 0 1 1 0 2H6a3 3 0 0 1-3-3V8a1 1 0 0 1 1-1Z"/></symbol>
-                <symbol id="ic-paste" viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 0 1 2 2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2-2Zm0 2v2h6V4H9Zm-1 8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z"/></symbol>
-                <!-- === FLEXTYPE EXTRA ICONS END === -->'''
-
-          css_block = r'''/* === FLEXTYPE EXTRA CSS START === */
+          # 1. CSS overrides: borderless pure black/white viewer box, stacked style actions, compact import-style popup
+          polish_css = r'''/* === FLEXTYPE POLISH CSS START === */
               .style-actions-row {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 10px !important;
               }
-              @media (max-width: 520px) {
-                .style-actions-row { grid-template-columns: 1fr; }
-              }
-              .paste-area {
+              .style-actions-row .btn {
                 width: 100%;
-                min-height: 108px;
-                border: 0;
-                border-radius: 22px;
-                background: var(--surf-high);
-                color: var(--ink);
-                padding: 14px 16px;
-                font-size: 0.9rem;
-                resize: vertical;
-                outline: none;
               }
-              .paste-area:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px; }
-
-              /* Success Toast Pill */
-              .ok-toast {
-                position: fixed;
-                left: 50%;
-                bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-                transform: translate(-50%, 140%);
-                z-index: 88;
-                width: min(90vw, 420px);
-                background: var(--pri-c);
-                color: var(--on-pri-c);
-                border-radius: 999px;
-                padding: 12px 20px;
-                text-align: center;
-                font-size: 0.92rem;
-                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-                opacity: 0;
-                pointer-events: none;
-                transition: transform 0.38s cubic-bezier(0.34, 1.4, 0.42, 1), opacity 0.22s ease;
+              .download-grid {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 10px !important;
               }
-              .ok-toast.is-shown {
-                transform: translate(-50%, 0);
-                opacity: 1;
+              .download-grid .btn {
+                width: 100%;
               }
-
-              /* Material You Expressive Font Viewer & Inspector */
+              .download-grid .btn[hidden] {
+                display: none !important;
+              }
+              .upload-pill.is-drag-over {
+                background: var(--pri-c) !important;
+                color: var(--on-pri-c) !important;
+                transform: scale(1.03);
+              }
+              /* Clean borderless Font Viewer box: pure white in light mode, pure black in dark mode */
               .fv-dropzone {
-                background: var(--surf-high);
-                border: 2px dashed var(--line);
-                border-radius: 26px;
-                padding: 20px;
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                justify-content: space-between;
-                gap: 12px;
-                transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+                border: 0 !important;
+                background: #ffffff !important;
+                border-radius: 26px !important;
+              }
+              html[data-theme="dark"] .fv-dropzone {
+                background: #000000 !important;
               }
               .fv-dropzone.is-over {
-                border-color: var(--pri);
-                background: var(--sec-c);
-                transform: scale(0.985);
+                border: 0 !important;
+                background: var(--sec-c) !important;
               }
-              .fv-drop-copy {
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-                min-width: 200px;
-                flex: 1;
+              /* Compact rounded Material You Import Style dialog */
+              dialog#paste-dlg {
+                max-width: min(90vw, 380px);
               }
-              .fv-drop-copy strong { font-size: 1rem; }
-              .fv-drop-copy span { font-size: 0.86rem; color: var(--ink-muted); }
-              .fv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-              .fv-actions .btn { min-height: 46px; padding: 10px 18px; font-size: 0.94rem; }
-              .fv-body[hidden] { display: none; }
-              .fv-body { display: flex; flex-direction: column; gap: 14px; }
-              .fv-specimen {
-                background: var(--bg);
-                border-radius: 26px;
-                padding: 22px 20px;
-                display: flex;
-                flex-direction: column;
-                gap: 14px;
+              dialog#paste-dlg .dlg-inner {
+                border-radius: 30px;
+                padding: 20px;
+                gap: 12px;
               }
-              .fv-editable {
-                outline: none;
-                font-size: var(--fv-size, 34px);
-                line-height: 1.24;
-                word-break: break-word;
-                font-synthesis: none;
+              dialog#paste-dlg .paste-area {
+                min-height: 82px;
+                border-radius: 20px;
               }
-              .fv-waterfall {
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-                padding-top: 12px;
-                border-top: 1px solid var(--surf-highest);
-                font-synthesis: none;
-              }
-              .fv-wf-row { display: flex; align-items: baseline; gap: 12px; }
-              .fv-wf-tag {
-                font-family: var(--font-main);
-                font-size: 0.74rem;
-                color: var(--ink-muted);
-                min-width: 34px;
-                font-variant-numeric: tabular-nums;
-              }
-              .fv-wf-text { word-break: break-word; line-height: 1.3; }
-              .fv-meta-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-                gap: 10px;
-              }
-              .fv-stat {
-                background: var(--surf-high);
-                border-radius: 22px;
-                padding: 14px 16px;
-                display: flex;
-                flex-direction: column;
-                gap: 4px;
-              }
-              .fv-stat small { font-size: 0.78rem; color: var(--ink-muted); }
-              .fv-stat strong { font-size: 0.96rem; word-break: break-word; line-height: 1.3; }
-              .fv-axes-wrap {
-                background: var(--surf-high);
-                border-radius: 22px;
-                padding: 14px 16px;
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-              }
-              .fv-axes-wrap[hidden] { display: none; }
-              .fv-axes-wrap small { font-size: 0.8rem; color: var(--ink-muted); }
-              .fv-axis-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-              .fv-axis-chip {
-                background: var(--pri-c);
-                color: var(--on-pri-c);
-                padding: 4px 11px;
-                border-radius: 999px;
-                font-size: 0.8rem;
-                font-variant-numeric: tabular-nums;
-              }
-              .fv-legal {
-                background: var(--surf-high);
-                border-radius: 22px;
-                padding: 14px 16px;
-                font-size: 0.82rem;
-                color: var(--ink-muted);
-                line-height: 1.5;
-                word-break: break-word;
-              }
-              .fv-legal[hidden] { display: none; }
-              .fv-legal strong { color: var(--ink); display: block; margin-bottom: 4px; }
-              /* === FLEXTYPE EXTRA CSS END === */'''
+              /* === FLEXTYPE POLISH CSS END === */'''
 
-          paste_btn_block = r'''<!-- === PASTE STYLE BTN START === -->
-                <button class="upload-pill" id="paste-style-btn" type="button">
-                  <svg class="svg-ic"><use href="#ic-paste"/></svg>
-                  <span>Paste Style</span>
-                </button>
-                <!-- === PASTE STYLE BTN END === -->'''
-
-          copy_reset_row = r'''<!-- === STYLE ACTION ROW START === -->
+          # 2. Style actions: Copy Style -> Import Style (right below) -> Reset Font Defaults
+          style_row_html = r'''<!-- === STYLE ACTION ROW START === -->
                 <div class="style-actions-row">
                   <button class="btn btn-fill" id="copy-style-btn" type="button">
                     <svg class="svg-ic"><use href="#ic-copy"/></svg>
                     <span>Copy Style</span>
                   </button>
-                  <button class="btn btn-tonal" id="reset-btn" type="button">Reset Font Defaults</button>
+                  <button class="btn btn-tonal" id="import-style-btn" type="button">
+                    <svg class="svg-ic"><use href="#ic-paste"/></svg>
+                    <span>Import Style</span>
+                  </button>
+                  <button class="btn btn-ter" id="reset-btn" type="button">Reset Font Defaults</button>
                 </div>
                 <!-- === STYLE ACTION ROW END === -->'''
 
-          otf_btn_block = r'''<!-- === OTF DOWNLOAD BTN START === -->
-                  <button class="btn btn-fill" id="download-instanced-otf" type="button">
-                    <svg class="svg-ic"><use href="#ic-download"/></svg>
-                    <span>Download Custom OTF</span>
-                  </button>
-                  <!-- === OTF DOWNLOAD BTN END === -->'''
-
-          viewer_html = r'''<!-- === FONT VIEWER HTML START === -->
-              <!-- Material You Expressive Font Viewer & Inspector -->
-              <section class="panel fx-reveal fx-pop" id="font-viewer-sec" data-ambient="blue:gem7">
-                <div class="panel-head">
-                  <div>
-                    <h2>Font Viewer &amp; Inspector</h2>
-                    <p class="muted">Import any static or variable font to preview specimens and inspect metadata.</p>
-                  </div>
-                  <span class="chip" id="fv-type-badge">Static &amp; Variable</span>
-                </div>
-
-                <div class="fv-dropzone" id="fv-dropzone">
-                  <div class="fv-drop-copy">
-                    <strong id="fv-file-title">Drop a font file here or browse</strong>
-                    <span id="fv-file-sub">Supports .ttf, .otf, .woff, and .woff2 without changing the page font.</span>
-                  </div>
-                  <div class="fv-actions">
-                    <label class="btn btn-fill">
-                      <svg class="svg-ic"><use href="#ic-upload"/></svg>
-                      <span>Open Font</span>
-                      <input id="fv-input" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
-                    </label>
-                    <button class="btn btn-tonal" id="fv-inspect-active" type="button">
-                      <svg class="svg-ic"><use href="#ic-eye"/></svg>
-                      <span>Inspect Active Font</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="fv-body" id="fv-body" hidden>
-                  <div class="ctl-row">
-                    <div class="ctl-label">
-                      <span>Viewer Preview Size</span>
-                      <span class="ctl-right">
-                        <button type="button" class="mini-reset" id="fv-size-reset" hidden aria-label="Reset Viewer Size">Reset</button>
-                        <b id="fv-size-val">34px</b>
-                      </span>
-                    </div>
-                    <div class="m3-slider" id="fv-size-slider">
-                      <span class="m3-track-active"></span>
-                      <span class="m3-track-inactive"></span>
-                      <span class="m3-thumb"></span>
-                      <input type="range" id="fv-size-input" min="16" max="72" step="1" value="34" aria-label="Viewer Preview Size">
-                    </div>
-                  </div>
-
-                  <div class="fv-specimen" id="fv-specimen">
-                    <div class="fv-editable" id="fv-editable" contenteditable="true" spellcheck="false">
-                      Sphinx of black quartz, judge my vow — 0123456789
-                    </div>
-                    <div class="fv-waterfall" id="fv-waterfall">
-                      <div class="fv-wf-row"><span class="fv-wf-tag">24px</span><span class="fv-wf-text" style="font-size:24px">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz</span></div>
-                      <div class="fv-wf-row"><span class="fv-wf-tag">16px</span><span class="fv-wf-text" style="font-size:16px">The quick brown fox jumps over the lazy dog. 0123456789 !@#$%&amp;*()</span></div>
-                      <div class="fv-wf-row"><span class="fv-wf-tag">12px</span><span class="fv-wf-text" style="font-size:12px">Pack my box with five dozen liquor jugs. Good typography makes reading effortless.</span></div>
-                    </div>
-                  </div>
-
-                  <div class="fv-meta-grid" id="fv-meta-grid"></div>
-
-                  <div class="fv-axes-wrap" id="fv-axes-wrap" hidden>
-                    <small>Detected Variable Axes</small>
-                    <div class="fv-axis-chips" id="fv-axis-chips"></div>
-                  </div>
-
-                  <div class="fv-legal" id="fv-legal" hidden></div>
-                </div>
-              </section>
-              <!-- === FONT VIEWER HTML END === -->'''
-
-          paste_dialog_html = r'''<!-- === PASTE DIALOG HTML START === -->
+          # 3. Compact Material You Import Style dialog copy
+          paste_dlg_html = r'''<!-- === PASTE DIALOG HTML START === -->
             <dialog class="m3-dialog" id="paste-dlg" aria-labelledby="paste-dlg-h">
               <div class="dlg-inner">
                 <button class="dlg-close" type="button" data-close aria-label="Close">
                   <svg class="svg-ic"><use href="#ic-close"/></svg>
                 </button>
-                <h3 id="paste-dlg-h">Paste Font Style</h3>
-                <p class="muted">Paste a copied FlexType style code below to automatically select the font and restore all sliders.</p>
-                <textarea class="paste-area" id="paste-style-text" placeholder="FLEXTYPE_STYLE|..."></textarea>
-                <button class="btn btn-fill btn-block" id="apply-pasted-style" type="button">Apply Style</button>
+                <h3 id="paste-dlg-h">Import Style</h3>
+                <p class="muted">Paste or enter your FlexType style code below.</p>
+                <textarea class="paste-area" id="paste-style-text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="FLEXTYPE_STYLE|..."></textarea>
+                <button class="btn btn-fill btn-block" id="apply-pasted-style" type="button">Import Style</button>
               </div>
             </dialog>
 
             <div class="ok-toast" id="ok-toast" role="status" aria-live="polite"></div>
             <!-- === PASTE DIALOG HTML END === -->'''
 
-          js_block = r'''/* === FLEXTYPE EXTRA JS START === */
-                /* 8. Download Custom OTF (Direct CFF2 Instancing or TrueType glyf -> OpenType CFF Conversion) */
+          # 4. JS for: Drag-and-Drop on Import Font button, Import Style + auto-keyboard + Back button close, Dynamic OTF button
+          polish_js = r'''/* === FLEXTYPE POLISH JS START === */
                 (() => {
-                  const otfBtn = document.getElementById('download-instanced-otf');
-                  if (!otfBtn) return;
+                  /* A. Drag & Drop directly onto Import Font (.ttf / .otf) button & top font bar */
+                  const localInput = document.getElementById('local-font-input');
+                  const uploadBtn = localInput ? localInput.closest('.upload-pill') : null;
+                  const fontBar = document.getElementById('font-bar-card');
 
-                  otfBtn.addEventListener('click', async () => {
-                    const t0 = performance.now();
-                    const filename = buildCustomFilename('otf');
-                    try {
-                      const srcBytes = await fetchSourceBytes();
-                      const py = await loadPyodideFallback();
-                      statusEl.textContent = 'Generating valid OpenType CFF (.otf) font...';
-                      py.FS.writeFile('/in_otf_src', srcBytes);
-                      py.globals.set('AXES_JSON', JSON.stringify(values));
-                      py.globals.set('OUT_FAMILY', currentFont.name.replace(/\s*\(Imported\)$/, '').trim());
-
-                      await py.runPythonAsync(`
-                        import json
-                        from fontTools.ttLib import TTFont, newTable
-                        from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
-                        from fontTools.fontBuilder import FontBuilder
-                        from fontTools.pens.recordingPen import DecomposingRecordingPen
-                        from fontTools.pens.qu2cuPen import Qu2CuPen
-                        from fontTools.pens.t2CharStringPen import T2CharStringPen
-
-                        axes_req = json.loads(AXES_JSON)
-                        font = TTFont("/in_otf_src")
-
-                        if "fvar" in font:
-                            limits = {
-                                a.axisTag: max(a.minValue, min(a.maxValue, float(axes_req[a.axisTag])))
-                                for a in font["fvar"].axes if a.axisTag in axes_req
-                            }
-                            if limits:
-                                font = instantiateVariableFont(
-                                    font,
-                                    limits,
-                                    overlap=OverlapMode.KEEP_AND_SET_FLAGS,
-                                    inplace=False,
-                                )
-                                if "wght" in limits and "OS/2" in font:
-                                    font["OS/2"].usWeightClass = max(100, min(900, int(round(limits["wght"]))))
-
-                        # If TrueType outlines (glyf), convert to genuine OpenType CFF (.otf)
-                        if "glyf" in font:
-                            glyph_order = font.getGlyphOrder()
-                            glyph_set = font.getGlyphSet()
-                            hmtx = font["hmtx"].metrics
-                            charstrings = {}
-                            for gname in glyph_order:
-                                width = hmtx[gname][0] if gname in hmtx else 0
-                                rec = DecomposingRecordingPen(glyph_set)
-                                glyph_set[gname].draw(rec)
-                                t2_pen = T2CharStringPen(width, None)
-                                qu2cu_pen = Qu2CuPen(t2_pen, max_err=1.0, all_cubic=True)
-                                rec.replay(qu2cu_pen)
-                                charstrings[gname] = t2_pen.getCharString()
-
-                            ps_name = "".join(ch for ch in OUT_FAMILY if ch.isalnum()) or "CustomFont"
-                            fb = FontBuilder(font["head"].unitsPerEm, isTTF=False)
-                            fb.setupGlyphOrder(glyph_order)
-                            fb.setupCFF(
-                                ps_name,
-                                {"FullName": OUT_FAMILY, "FamilyName": OUT_FAMILY},
-                                charstrings,
-                                {},
-                            )
-                            font["CFF "] = fb.font["CFF "]
-                            for tag in ("glyf", "loca", "cvt ", "fpgm", "prep", "gasp", "LTSH", "hdmx", "VDMX"):
-                                if tag in font:
-                                    del font[tag]
-                            font.sfntVersion = "OTTO"
-                            maxp = newTable("maxp")
-                            maxp.tableVersion = 0x00005000
-                            maxp.numGlyphs = len(glyph_order)
-                            font["maxp"] = maxp
-                            if "post" in font:
-                                font["post"].formatType = 3.0
-
-                        font.save("/out.otf")
-                      `);
-
-                      const outBytes = py.FS.readFile('/out.otf');
-                      if (!isValidTtfBytes(outBytes)) {
-                        throw new Error('Generated OTF did not pass validation.');
+                  function extractDroppedFile(dt) {
+                    if (!dt) return null;
+                    if (dt.files && dt.files.length) return dt.files[0];
+                    if (dt.items && dt.items.length) {
+                      for (const item of dt.items) {
+                        if (item.kind === 'file') {
+                          const f = item.getAsFile();
+                          if (f) return f;
+                        }
                       }
-
-                      triggerDownload(filename, new Blob([outBytes], { type: 'font/otf' }));
-                      const kb = Math.round(outBytes.byteLength / 1024);
-                      const ms = Math.round(performance.now() - t0);
-                      statusEl.textContent = 'Downloaded ' + filename + ' (' + kb + ' KB) in ' + ms + ' ms.';
-                    } catch (err) {
-                      statusEl.textContent = 'OTF export failed: ' + ((err && err.message) || err);
                     }
-                  });
-                })();
+                    return null;
+                  }
 
-                /* 9. Copy Style & Paste Style System */
-                (() => {
-                  const okToast = document.getElementById('ok-toast');
-                  const copyBtn = document.getElementById('copy-style-btn');
-                  const pasteBtn = document.getElementById('paste-style-btn');
+                  function feedFileToImporter(file) {
+                    if (!file || !localInput) return;
+                    try {
+                      const dt = new DataTransfer();
+                      dt.items.add(file);
+                      localInput.files = dt.files;
+                      localInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    } catch {
+                      showWarning('Drop Failed', 'Could not read dropped file. Please tap "Import Font (.ttf / .otf)".');
+                    }
+                  }
+
+                  // Prevent browser from navigating away when dropping a font file
+                  ['dragover', 'drop'].forEach(ev => {
+                    window.addEventListener(ev, (e) => {
+                      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+                        e.preventDefault();
+                      }
+                    });
+                  });
+
+                  [uploadBtn, fontBar].filter(Boolean).forEach((zone) => {
+                    zone.addEventListener('dragenter', (e) => {
+                      e.preventDefault();
+                      if (uploadBtn) uploadBtn.classList.add('is-drag-over');
+                    });
+                    zone.addEventListener('dragover', (e) => {
+                      e.preventDefault();
+                      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+                      if (uploadBtn) uploadBtn.classList.add('is-drag-over');
+                    });
+                    zone.addEventListener('dragleave', (e) => {
+                      if (!zone.contains(e.relatedTarget) && uploadBtn) {
+                        uploadBtn.classList.remove('is-drag-over');
+                      }
+                    });
+                    zone.addEventListener('drop', (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (uploadBtn) uploadBtn.classList.remove('is-drag-over');
+                      const file = extractDroppedFile(e.dataTransfer);
+                      if (file) feedFileToImporter(file);
+                    });
+                  });
+
+                  /* B. Import Style button below Copy Style + Auto-Keyboard Popup + Back Button Close */
+                  const importStyleBtn = document.getElementById('import-style-btn');
                   const pasteDlg = document.getElementById('paste-dlg');
                   const pasteText = document.getElementById('paste-style-text');
                   const applyPasteBtn = document.getElementById('apply-pasted-style');
-                  let okTimer = 0;
+                  let pushedHistory = false;
 
-                  function showOkToast(msg) {
-                    if (!okToast) return;
-                    clearTimeout(okTimer);
-                    okToast.textContent = msg;
-                    okToast.classList.add('is-shown');
-                    triggerHaptic(8, 0);
-                    okTimer = setTimeout(() => okToast.classList.remove('is-shown'), 3200);
+                  function openImportPopupWithKeyboard(prefill = '') {
+                    if (!pasteDlg || !pasteText) return;
+                    pasteText.value = prefill;
+                    if (!pasteDlg.open) {
+                      pasteDlg.showModal();
+                      try {
+                        history.pushState({ flexImportStyleModal: true }, '');
+                        pushedHistory = true;
+                      } catch {}
+                    }
+                    // Focus synchronously + next frame so mobile virtual keyboard opens reliably
+                    pasteText.focus();
+                    requestAnimationFrame(() => {
+                      pasteText.focus();
+                      pasteText.click();
+                    });
                   }
 
-                  function normalizeFontName(name) {
-                    return String(name || '').replace(/\s*\(Imported\)$/i, '').trim().toLowerCase();
+                  function closeImportPopup(fromPopstate = false) {
+                    if (pasteDlg && pasteDlg.open) pasteDlg.close();
+                    if (!fromPopstate && pushedHistory) {
+                      pushedHistory = false;
+                      try { history.back(); } catch {}
+                    } else if (fromPopstate) {
+                      pushedHistory = false;
+                    }
                   }
 
-                  function serializeStyle() {
-                    const isLocal = String(currentFont.id || '').startsWith('local-');
-                    const payload = {
-                      v: 1,
-                      id: currentFont.id,
-                      name: currentFont.name.replace(/\s*\(Imported\)$/i, '').trim(),
-                      isLocal,
-                      size: baseSize,
-                      axes: values
-                    };
-                    return 'FLEXTYPE_STYLE|' + JSON.stringify(payload);
+                  window.addEventListener('popstate', () => {
+                    if (pasteDlg && pasteDlg.open) closeImportPopup(true);
+                  });
+
+                  if (pasteDlg) {
+                    const closeBtn = pasteDlg.querySelector('[data-close]');
+                    if (closeBtn) {
+                      closeBtn.addEventListener('click', (e) => {
+                        e.stopImmediatePropagation();
+                        closeImportPopup(false);
+                      }, true);
+                    }
+                    pasteDlg.addEventListener('cancel', (e) => {
+                      e.preventDefault();
+                      closeImportPopup(false);
+                    });
+                    pasteDlg.addEventListener('click', (e) => {
+                      if (e.target === pasteDlg) {
+                        e.stopImmediatePropagation();
+                        closeImportPopup(false);
+                      }
+                    }, true);
                   }
 
-                  function parseStyleString(raw) {
+                  function parseStyleQuick(raw) {
                     const txt = String(raw || '').trim();
                     if (!txt) return null;
                     const jsonStr = txt.startsWith('FLEXTYPE_STYLE|') ? txt.slice('FLEXTYPE_STYLE|'.length) : txt;
@@ -606,68 +261,8 @@ jobs:
                     }
                   }
 
-                  async function applyStylePayload(payload) {
-                    const targetNorm = normalizeFontName(payload.name);
-                    let match = FONTS.find(f => f.id === payload.id);
-                    if (!match && targetNorm) {
-                      match = FONTS.find(f => normalizeFontName(f.name) === targetNorm);
-                    }
-
-                    if (!match) {
-                      const label = payload.name || 'this custom font';
-                      if (payload.isLocal) {
-                        showWarning(
-                          'Import Custom Font First',
-                          'Please import "' + label + '" using "Import Font (.ttf / .otf)" first, then paste this style to apply it.'
-                        );
-                      } else {
-                        showWarning(
-                          'Font Not Found',
-                          '"' + label + '" is not available in this studio. Import its variable font file first.'
-                        );
-                      }
-                      return false;
-                    }
-
-                    currentFont = match;
-                    await ensureFontLoaded(currentFont);
-                    resetValues();
-
-                    if (typeof payload.size === 'number' && !Number.isNaN(payload.size)) {
-                      baseSize = Math.max(11, Math.min(22, payload.size));
-                    }
-                    for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
-                      if (payload.axes && payload.axes[tag] !== undefined) {
-                        const num = Number(payload.axes[tag]);
-                        if (!Number.isNaN(num)) {
-                          values[tag] = Math.max(cfg.min, Math.min(cfg.max, num));
-                        }
-                      }
-                    }
-
-                    renderFontDialogList();
-                    renderSliders();
-                    showOkToast('Applied style for ' + currentFont.name);
-                    return true;
-                  }
-
-                  if (copyBtn) {
-                    copyBtn.addEventListener('click', async () => {
-                      const code = serializeStyle();
-                      try {
-                        await navigator.clipboard.writeText(code);
-                        showOkToast('Style copied! Paste anytime to restore.');
-                      } catch {
-                        pasteText.value = code;
-                        pasteDlg.showModal();
-                        pasteText.select();
-                        showOkToast('Copy the style text from the box.');
-                      }
-                    });
-                  }
-
-                  if (pasteBtn && pasteDlg) {
-                    pasteBtn.addEventListener('click', async () => {
+                  if (importStyleBtn) {
+                    importStyleBtn.addEventListener('click', async () => {
                       let clip = '';
                       try {
                         if (navigator.clipboard && navigator.clipboard.readText) {
@@ -675,339 +270,76 @@ jobs:
                         }
                       } catch {}
 
-                      const parsed = parseStyleString(clip);
-                      if (parsed) {
-                        await applyStylePayload(parsed);
-                      } else {
-                        pasteText.value = clip && clip.includes('FLEXTYPE_STYLE') ? clip : '';
-                        pasteDlg.showModal();
-                        pasteText.focus();
-                      }
-                    });
-
-                    pasteDlg.querySelector('[data-close]').addEventListener('click', () => pasteDlg.close());
-                    pasteDlg.addEventListener('click', (e) => { if (e.target === pasteDlg) pasteDlg.close(); });
-
-                    applyPasteBtn.addEventListener('click', async () => {
-                      const parsed = parseStyleString(pasteText.value);
-                      if (!parsed) {
-                        showWarning('Invalid Style Code', 'Please paste a valid style text copied from "Copy Style".');
+                      const parsed = parseStyleQuick(clip);
+                      if (parsed && pasteText && applyPasteBtn) {
+                        pasteText.value = clip.trim();
+                        applyPasteBtn.click();
                         return;
                       }
-                      const ok = await applyStylePayload(parsed);
-                      if (ok) pasteDlg.close();
+
+                      if (clip && clip.trim()) {
+                        showWarning(
+                          'Invalid Clipboard Text',
+                          'Clipboard contains non-style text. Paste or enter your FlexType style code in the box.'
+                        );
+                      } else {
+                        showWarning(
+                          'No Style Found in Clipboard',
+                          'Paste or type your copied FlexType style code below.'
+                        );
+                      }
+                      openImportPopupWithKeyboard('');
                     });
                   }
-                })();
 
-                /* 10. Material You Expressive Font Viewer & Inspector */
-                (() => {
-                  const dropzone = document.getElementById('fv-dropzone');
-                  const fileInput = document.getElementById('fv-input');
-                  const inspectActiveBtn = document.getElementById('fv-inspect-active');
-                  const bodyEl = document.getElementById('fv-body');
-                  const titleEl = document.getElementById('fv-file-title');
-                  const subEl = document.getElementById('fv-file-sub');
-                  const typeBadge = document.getElementById('fv-type-badge');
-                  const specimenEl = document.getElementById('fv-specimen');
-                  const editableEl = document.getElementById('fv-editable');
-                  const waterfallEl = document.getElementById('fv-waterfall');
-                  const metaGrid = document.getElementById('fv-meta-grid');
-                  const axesWrap = document.getElementById('fv-axes-wrap');
-                  const axisChips = document.getElementById('fv-axis-chips');
-                  const legalEl = document.getElementById('fv-legal');
-                  const sizeWrap = document.getElementById('fv-size-slider');
-                  const sizeInput = document.getElementById('fv-size-input');
-                  const sizeVal = document.getElementById('fv-size-val');
-                  const sizeReset = document.getElementById('fv-size-reset');
-                  if (!dropzone || !fileInput) return;
+                  /* C. Dynamically show "Download Custom OTF" below "Download Custom TTF" only when OTF export is possible */
+                  const otfBtn = document.getElementById('download-instanced-otf');
+                  const activeBadge = document.getElementById('active-font-badge');
 
-                  const DEFAULT_FV_SIZE = 34;
-                  let viewerCounter = 0;
-                  let activeBlobUrl = null;
-                  let fvTickBucket = Math.round(((DEFAULT_FV_SIZE - 16) / 56) * 36);
-
-                  function syncViewerSize(px) {
-                    specimenEl.style.setProperty('--fv-size', px + 'px');
-                    sizeVal.textContent = px + 'px';
-                    sizeReset.hidden = px === DEFAULT_FV_SIZE;
-                    paintM3Slider(sizeWrap, sizeInput);
-                  }
-
-                  sizeInput.addEventListener('pointerdown', () => {
-                    sizeWrap.classList.add('is-dragging');
-                    triggerHaptic(6, 20);
-                  }, { passive: true });
-                  ['pointerup', 'pointercancel', 'blur'].forEach(ev =>
-                    sizeInput.addEventListener(ev, () => sizeWrap.classList.remove('is-dragging'), { passive: true })
-                  );
-                  sizeInput.addEventListener('input', () => {
-                    const num = Number(sizeInput.value);
-                    syncViewerSize(num);
-                    const b = Math.round(((num - 16) / 56) * 36);
-                    if (b !== fvTickBucket) {
-                      fvTickBucket = b;
-                      triggerHaptic((num <= 16 || num >= 72) ? 10 : 4, 18);
-                    }
-                  });
-                  sizeReset.addEventListener('click', () => {
-                    triggerHaptic(10, 0);
-                    sizeInput.value = DEFAULT_FV_SIZE;
-                    syncViewerSize(DEFAULT_FV_SIZE);
-                  });
-                  window.addEventListener('resize', () => {
-                    if (!bodyEl.hidden) paintM3Slider(sizeWrap, sizeInput);
-                  }, { passive: true });
-
-                  function decodeNameString(dv, offset, length, platformID, encodingID) {
-                    if (offset + length > dv.byteLength || length <= 0) return '';
-                    const slice = new Uint8Array(dv.buffer, dv.byteOffset + offset, length);
-                    if (platformID === 3 || platformID === 0 || (platformID === 2 && encodingID === 1)) {
-                      try { return new TextDecoder('utf-16be').decode(slice).replace(/\0/g, '').trim(); } catch {}
-                    }
-                    try { return new TextDecoder('latin1').decode(slice).replace(/\0/g, '').trim(); } catch {}
-                    return '';
-                  }
-
-                  function parseFontMetadata(buf, fileName) {
-                    const dv = new DataView(buf);
-                    const sizeKB = buf.byteLength >= 1048576
-                      ? (buf.byteLength / 1048576).toFixed(2) + ' MB'
-                      : Math.max(1, Math.round(buf.byteLength / 1024)) + ' KB';
-                    const info = {
-                      fileName,
-                      sizeText: sizeKB,
-                      format: 'Unknown',
-                      isVariable: false,
-                      axes: null,
-                      family: fileName.replace(/\.[^.]+$/, ''),
-                      subfamily: 'Regular',
-                      version: '—',
-                      designer: '—',
-                      copyright: '',
-                      license: '',
-                      glyphs: '—',
-                      upm: '—',
-                      weightClass: '—'
-                    };
-
-                    if (buf.byteLength < 16) return info;
-                    const sig = dv.getUint32(0, false);
-                    if (sig === 0x774F4632) { info.format = 'WOFF2'; return info; }
-                    if (sig === 0x774F4646) { info.format = 'WOFF'; return info; }
-                    if (sig === 0x00010000 || sig === 0x74727565) info.format = 'TrueType (TTF)';
-                    else if (sig === 0x4F54544F) info.format = 'OpenType (CFF / OTF)';
-                    else return info;
-
-                    const numTables = dv.getUint16(4, false);
-                    const tables = {};
-                    for (let i = 0; i < numTables; i++) {
-                      const rec = 12 + i * 16;
-                      if (rec + 16 > buf.byteLength) break;
-                      const tag = String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3));
-                      tables[tag] = { offset: dv.getUint32(rec + 8, false), length: dv.getUint32(rec + 12, false) };
-                    }
-
-                    if (tables.head && tables.head.offset + 20 <= buf.byteLength) {
-                      info.upm = String(dv.getUint16(tables.head.offset + 18, false));
-                    }
-                    if (tables.maxp && tables.maxp.offset + 6 <= buf.byteLength) {
-                      info.glyphs = dv.getUint16(tables.maxp.offset + 4, false).toLocaleString();
-                    }
-                    if (tables['OS/2'] && tables['OS/2'].offset + 8 <= buf.byteLength) {
-                      info.weightClass = String(dv.getUint16(tables['OS/2'].offset + 4, false));
-                    }
-
-                    const axes = parseFvarFromBuffer(buf);
-                    if (axes && Object.keys(axes).length) {
-                      info.isVariable = true;
-                      info.axes = axes;
-                    }
-
-                    if (tables.name && tables.name.offset + 6 <= buf.byteLength) {
-                      const nOff = tables.name.offset;
-                      const count = dv.getUint16(nOff + 2, false);
-                      const strOff = nOff + dv.getUint16(nOff + 4, false);
-                      const picked = {};
-                      for (let i = 0; i < count; i++) {
-                        const r = nOff + 6 + i * 12;
-                        if (r + 12 > buf.byteLength) break;
-                        const plat = dv.getUint16(r, false);
-                        const enc = dv.getUint16(r + 2, false);
-                        const lang = dv.getUint16(r + 4, false);
-                        const nid = dv.getUint16(r + 6, false);
-                        const len = dv.getUint16(r + 8, false);
-                        const off = dv.getUint16(r + 10, false);
-                        const score = (plat === 3 && lang === 0x0409) ? 4 : (plat === 3 ? 3 : (plat === 0 ? 2 : 1));
-                        if (!picked[nid] || score > picked[nid].score) {
-                          const txt = decodeNameString(dv, strOff + off, len, plat, enc);
-                          if (txt) picked[nid] = { score, txt };
-                        }
-                      }
-                      if (picked[16] || picked[1]) info.family = (picked[16] || picked[1]).txt;
-                      if (picked[17] || picked[2]) info.subfamily = (picked[17] || picked[2]).txt;
-                      if (picked[5]) info.version = picked[5].txt.replace(/^Version\s+/i, '');
-                      if (picked[9] || picked[8]) info.designer = (picked[9] || picked[8]).txt;
-                      if (picked[0]) info.copyright = picked[0].txt;
-                      if (picked[13]) info.license = picked[13].txt;
-                    }
-
-                    return info;
-                  }
-
-                  function esc(s) {
-                    return String(s ?? '—').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-                  }
-
-                  async function inspectFontBuffer(buf, fileName) {
-                    const meta = parseFontMetadata(buf, fileName);
-                    viewerCounter++;
-                    const familyAlias = 'FlexViewerFont_' + viewerCounter;
-
-                    if (activeBlobUrl) {
-                      URL.revokeObjectURL(activeBlobUrl);
-                      activeBlobUrl = null;
-                    }
-                    activeBlobUrl = URL.createObjectURL(new Blob([buf]));
-
-                    try {
-                      const face = new FontFace(familyAlias, 'url(' + activeBlobUrl + ')');
-                      await face.load();
-                      document.fonts.add(face);
-                    } catch {
-                      showWarning('Unable to Preview Font', '"' + fileName + '" could not be rendered by the browser.');
-                      return;
-                    }
-
-                    const ff = '"' + familyAlias + '", system-ui, sans-serif';
-                    editableEl.style.fontFamily = ff;
-                    waterfallEl.style.fontFamily = ff;
-
-                    titleEl.textContent = meta.family;
-                    subEl.textContent = fileName + ' · ' + meta.sizeText;
-                    typeBadge.textContent = meta.isVariable
-                      ? 'Variable (' + Object.keys(meta.axes).length + ' axes)'
-                      : 'Static Font';
-
-                    const stats = [
-                      ['Font Family', meta.family],
-                      ['Style / Subfamily', meta.subfamily],
-                      ['Font Type', meta.isVariable ? 'Variable Font' : 'Static Font'],
-                      ['Format', meta.format],
-                      ['File Size', meta.sizeText],
-                      ['Glyph Count', meta.glyphs],
-                      ['Units Per Em', meta.upm],
-                      ['Weight Class', meta.weightClass],
-                      ['Version', meta.version],
-                      ['Designer / Foundry', meta.designer]
-                    ];
-                    metaGrid.innerHTML = stats.map(([k, v]) =>
-                      '<div class="fv-stat"><small>' + esc(k) + '</small><strong>' + esc(v) + '</strong></div>'
-                    ).join('');
-
-                    if (meta.isVariable && meta.axes) {
-                      axisChips.innerHTML = Object.entries(meta.axes).map(([tag, a]) =>
-                        '<span class="fv-axis-chip">' + esc(tag) + ': ' + a.min + ' – ' + a.max + ' (def ' + a.default + ')</span>'
-                      ).join('');
-                      axesWrap.hidden = false;
-                    } else {
-                      axesWrap.hidden = true;
-                    }
-
-                    if (meta.copyright || meta.license) {
-                      const parts = [];
-                      if (meta.copyright) parts.push('<strong>Copyright</strong>' + esc(meta.copyright));
-                      if (meta.license) {
-                        const shortLic = meta.license.length > 260 ? meta.license.slice(0, 260) + '…' : meta.license;
-                        parts.push('<strong style="margin-top:8px">License</strong>' + esc(shortLic));
-                      }
-                      legalEl.innerHTML = parts.join('');
-                      legalEl.hidden = false;
-                    } else {
-                      legalEl.hidden = true;
-                    }
-
-                    bodyEl.hidden = false;
-                    requestAnimationFrame(() => syncViewerSize(Number(sizeInput.value)));
-                    triggerHaptic(8, 0);
-                  }
-
-                  fileInput.addEventListener('change', async (e) => {
-                    const file = e.target.files && e.target.files[0];
-                    e.target.value = '';
-                    if (!file) return;
-                    const buf = await file.arrayBuffer();
-                    await inspectFontBuffer(buf, file.name);
-                  });
-
-                  inspectActiveBtn.addEventListener('click', async () => {
+                  async function syncDynamicOtfButton() {
+                    if (!otfBtn) return;
                     try {
                       const bytes = await fetchSourceBytes();
-                      const fname = currentFont.id + '.ttf';
-                      await inspectFontBuffer(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), fname);
-                    } catch (err) {
-                      showWarning('Inspect Failed', (err && err.message) || 'Could not load active font.');
+                      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+                      const numTables = dv.getUint16(4, false);
+                      const tags = new Set();
+                      for (let i = 0; i < numTables; i++) {
+                        const rec = 12 + i * 16;
+                        tags.add(String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3)));
+                      }
+                      const canBuildOtf = tags.has('fvar') && (tags.has('glyf') || tags.has('CFF ') || tags.has('CFF2'));
+                      otfBtn.hidden = !canBuildOtf;
+                    } catch {
+                      otfBtn.hidden = true;
                     }
-                  });
+                  }
 
-                  ['dragenter', 'dragover'].forEach(ev =>
-                    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('is-over'); })
-                  );
-                  ['dragleave', 'drop'].forEach(ev =>
-                    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('is-over'); })
-                  );
-                  dropzone.addEventListener('drop', async (e) => {
-                    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-                    if (!file) return;
-                    const buf = await file.arrayBuffer();
-                    await inspectFontBuffer(buf, file.name);
-                  });
+                  if (activeBadge) {
+                    new MutationObserver(() => syncDynamicOtfButton()).observe(activeBadge, {
+                      childList: true, characterData: true, subtree: true
+                    });
+                  }
+                  setTimeout(syncDynamicOtfButton, 400);
                 })();
-                /* === FLEXTYPE EXTRA JS END === */'''
+                /* === FLEXTYPE POLISH JS END === */'''
 
-          html = upsert(html, "<!-- === FLEXTYPE EXTRA ICONS START === -->", "<!-- === FLEXTYPE EXTRA ICONS END === -->", svg_block, "</defs>")
-          html = upsert(html, "/* === FLEXTYPE EXTRA CSS START === */", "/* === FLEXTYPE EXTRA CSS END === */", css_block, "</style>")
-
-          # Replace single Reset button with Copy Style + Reset row
-          if "<!-- === STYLE ACTION ROW START === -->" in html:
-              html = upsert(html, "<!-- === STYLE ACTION ROW START === -->", "<!-- === STYLE ACTION ROW END === -->", copy_reset_row, "<!-- === STYLE ACTION ROW START === -->")
-          else:
-              old_reset = '<button class="btn btn-tonal btn-block" id="reset-btn" type="button">Reset Font Defaults</button>'
-              if old_reset in html:
-                  html = html.replace(old_reset, copy_reset_row, 1)
-
-          # Add Paste Style button inside top font-bar-card
-          if "<!-- === PASTE STYLE BTN START === -->" in html:
-              html = upsert(html, "<!-- === PASTE STYLE BTN START === -->", "<!-- === PASTE STYLE BTN END === -->", paste_btn_block, "<!-- === PASTE STYLE BTN START === -->")
-          else:
-              anchor_upload = '<input id="local-font-input" type="file" accept=".ttf,.otf,.woff2" hidden>\n                </label>'
-              if anchor_upload in html:
-                  html = html.replace(anchor_upload, anchor_upload + "\n" + paste_btn_block, 1)
-
-          # Add Download Custom OTF button right after Download Custom TTF button
-          if "<!-- === OTF DOWNLOAD BTN START === -->" in html:
-              html = upsert(html, "<!-- === OTF DOWNLOAD BTN START === -->", "<!-- === OTF DOWNLOAD BTN END === -->", otf_btn_block, "<!-- === OTF DOWNLOAD BTN START === -->")
-          else:
-              ttf_btn_anchor = '<span>Download Custom TTF</span>\n                  </button>'
-              if ttf_btn_anchor in html:
-                  html = html.replace(ttf_btn_anchor, ttf_btn_anchor + "\n" + otf_btn_block, 1)
-
-          html = upsert(html, "<!-- === FONT VIEWER HTML START === -->", "<!-- === FONT VIEWER HTML END === -->", viewer_html, "</main>")
-          html = upsert(html, "<!-- === PASTE DIALOG HTML START === -->", "<!-- === PASTE DIALOG HTML END === -->", paste_dialog_html, '<div class="warn-toast"')
-          html = upsert(html, "/* === FLEXTYPE EXTRA JS START === */", "/* === FLEXTYPE EXTRA JS END === */", js_block, "boot();")
+          html = upsert(html, "/* === FLEXTYPE POLISH CSS START === */", "/* === FLEXTYPE POLISH CSS END === */", polish_css, "</style>")
+          html = upsert(html, "<!-- === STYLE ACTION ROW START === -->", "<!-- === STYLE ACTION ROW END === -->", style_row_html, "<!-- === STYLE ACTION ROW START === -->")
+          html = upsert(html, "<!-- === PASTE DIALOG HTML START === -->", "<!-- === PASTE DIALOG HTML END === -->", paste_dlg_html, "<!-- === PASTE DIALOG HTML START === -->")
+          html = upsert(html, "/* === FLEXTYPE POLISH JS START === */", "/* === FLEXTYPE POLISH JS END === */", polish_js, "boot();")
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print("Successfully updated index.html.")
+          print("Successfully patched index.html with all requested improvements.")
 
-      - name: Commit imported fonts and updated index.html
+      - name: Commit patched index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html assets/fonts data/fonts.json
+          git add index.html
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "feat: fix fontTools install, add OTF export/import, Copy/Paste Style, and Font Viewer"
+            git commit -m "feat: add drag-drop font import, Import Style popup with back-close, dynamic OTF button, and clean viewer box"
             git push
           fi
