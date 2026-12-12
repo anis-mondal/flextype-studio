@@ -1,4 +1,4 @@
-name: Restore index.html, Update README & Add License
+name: Fix Font Switching & Variable Font Loader
 
 on:
   workflow_dispatch:
@@ -7,86 +7,148 @@ permissions:
   contents: write
 
 jobs:
-  restore-and-setup:
+  fix-font-switching:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout full history
+      - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          fetch-depth: 0
+          python-version: "3.12"
 
-      - name: Restore index.html from 5d2a18e, update README.md, and add MIT LICENSE
+      - name: Patch index.html with reliable variable FontFace loader and Google Fonts fallback
+        shell: python
         run: |
-          set -e
+          import re
+          import sys
 
-          # Restore only index.html from the last good commit without touching .github/workflows
-          git checkout 5d2a18e -- index.html
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
 
-          cat << 'EOF' > README.md
-          <div align="center">
-            <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg"><img src="assets/readme/hero-light.svg" width="100%" alt="FlexType Studio — Variable Font Customizer"></picture><br>
-            <a href="https://anis-mondal.github.io/flextype-studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/cta-launch-dark.svg"><img src="assets/readme/cta-launch-light.svg" width="310" alt="Open FlexType Studio Website"></picture></a><br>
-            <a href="https://github.com/anis-mondal/flextype-studio/tree/main/assets/fonts"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-fonts-dark.svg"><img src="assets/readme/btn-fonts-light.svg" width="148" alt="Browse Fonts"></picture></a>&nbsp;<a href="https://github.com/anis-mondal"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/btn-profile-dark.svg"><img src="assets/readme/btn-profile-light.svg" width="148" alt="By @anis-mondal"></picture></a>
-          </div>
+          START_M = "/* === FONT SWITCHING FIX START === */"
+          END_M = "/* === FONT SWITCHING FIX END === */"
 
-          ---
+          new_ensure_fn = r'''/* === FONT SWITCHING FIX START === */
+                const fontAliasMap = new Map();
+                const googleFallbackLinks = new Set();
 
-          ## Features
+                function getFontAlias(fontObj) {
+                  if (fontAliasMap.has(fontObj.id)) return fontAliasMap.get(fontObj.id);
+                  const safe = String(fontObj.id || fontObj.name || 'font').replace(/[^a-zA-Z0-9]/g, '_');
+                  const alias = 'FlexLoaded_' + safe;
+                  fontAliasMap.set(fontObj.id, alias);
+                  return alias;
+                }
 
-          - **25+ Open-Source Variable Fonts** — Preloaded with Google Sans Flex, Roboto Flex, Roboto Serif, Inter, Recursive, Fraunces, Plus Jakarta Sans, Bricolage Grotesque, Noto Sans Bengali, Anek Bangla, and more (all under SIL Open Font License 1.1).
-          - **Live Site-Wide Customization** — Every slider (`ROND`, `wght`, `wdth`, `slnt`, `opsz`, `GRAD`, etc.) updates typography across the entire interface in real time, with a per-slider **Reset** pill that appears whenever a value changes from default.
-          - **Instant TTF & OTF Export** — Generates valid, instanced static `.ttf` fonts in milliseconds using **HarfBuzz WebAssembly (`hb-subset.wasm`)**, with automatic **Pyodide + `fontTools`** fallback and genuine OpenType CFF (`.otf`) conversion. Output filenames automatically reflect your customized axes.
-          - **Drag-and-Drop Custom Font Import** — Tap or drag-and-drop any variable `.ttf` or `.otf` file directly onto the importer to customize it live. Non-variable fonts trigger an automatic warning.
-          - **Portable Copy & Import Styles** — Save your exact font and slider setup as a compact style code (`FLEXTYPE_STYLE|...`) and restore it anytime with one tap.
-          - **Font Viewer & Inspector** — Drop or open any static or variable font (`.ttf`, `.otf`, `.woff`, `.woff2`) to test custom specimens, multi-size waterfalls, and full metadata (family, glyph count, UPM, weight class, axes, designer, and license) without changing the page font.
+                async function loadGoogleFontFallback(fontObj) {
+                  const cleanName = String(fontObj.name || '').replace(/\s*\(Imported\)$/i, '').trim();
+                  if (!cleanName || googleFallbackLinks.has(cleanName)) return;
+                  googleFallbackLinks.add(cleanName);
+                  const link = document.createElement('link');
+                  link.rel = 'stylesheet';
+                  link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(cleanName).replace(/%20/g, '+') + ':wght@100..900&display=swap';
+                  document.head.appendChild(link);
+                  await new Promise((resolve) => {
+                    link.onload = resolve;
+                    link.onerror = resolve;
+                    setTimeout(resolve, 2500);
+                  });
+                  try { await document.fonts.load('400 16px "' + cleanName + '"'); } catch {}
+                }
 
-          ## Design & UI Experience
+                async function ensureFontLoaded(fontObj) {
+                  if (!fontObj) return;
+                  const cleanName = String(fontObj.name || '').replace(/\s*\(Imported\)$/i, '').trim();
+                  const alias = getFontAlias(fontObj);
 
-          - **Material You Expressive Aesthetics** — Built with dynamic pill-to-squircle surfaces, morphing polar-wave icon blobs, and 3-layer scroll-driven ambient shapes.
-          - **6 Accent Themes & Morphing Dark Mode** — Switch seamlessly between Purple, Blue, Green, Pink, Orange, and Teal accents, paired with a spring-animated Sun-to-Moon theme toggle.
-          - **Tactile Touch Physics & Haptics** — Features 4ms sub-stepped spring press physics, a responsive floating mobile dock, and crisp brightness-slider style haptic ticks on supported devices.
+                  if (loadedFonts.has(fontObj.id)) {
+                    fontObj.family = '"' + alias + '", "' + cleanName + '", system-ui, -apple-system, sans-serif';
+                    return;
+                  }
 
-          ## License
+                  let loaded = false;
+                  if (fontObj.file) {
+                    try {
+                      const fileUrl = fontObj.file.startsWith('blob:')
+                        ? fontObj.file
+                        : new URL(fontObj.file, window.location.href).href;
+                      const res = await fetch(fileUrl, { cache: 'force-cache' });
+                      if (res.ok) {
+                        const buf = await res.arrayBuffer();
+                        const descriptors = {
+                          weight: '1 1000',
+                          stretch: '25% 200%',
+                          style: 'oblique -20deg 20deg'
+                        };
+                        const face = new FontFace(alias, buf, descriptors);
+                        await face.load();
+                        document.fonts.add(face);
+                        loaded = true;
+                      }
+                    } catch {}
+                  }
 
-          The source code of FlexType Studio is licensed under the [MIT License](LICENSE). Bundled fonts in `assets/fonts/` remain under their respective open-source licenses (SIL OFL 1.1).
+                  if (!loaded) {
+                    await loadGoogleFontFallback(fontObj);
+                    fontObj.family = '"' + cleanName + '", system-ui, -apple-system, sans-serif';
+                  } else {
+                    fontObj.family = '"' + alias + '", "' + cleanName + '", system-ui, -apple-system, sans-serif';
+                  }
 
-          ---
+                  loadedFonts.add(fontObj.id);
+                  try { await document.fonts.ready; } catch {}
+                }
+                /* === FONT SWITCHING FIX END === */'''
 
-          <div align="center">
-            <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/stack-dark.svg"><img src="assets/readme/stack-light.svg" width="100%" alt="Powered By Open Web Standards"></picture>
-          </div>
-          EOF
+          # 1. Replace existing ensureFontLoaded block or previous fix block
+          marker_pat = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
+          if marker_pat.search(html):
+              html = marker_pat.sub(lambda _: new_ensure_fn, html, count=1)
+          else:
+              old_fn_pat = re.compile(
+                  r"async function ensureFontLoaded\(fontObj\)\s*\{.*?\n\s*\}",
+                  re.S,
+              )
+              if not old_fn_pat.search(html):
+                  print("Could not locate ensureFontLoaded in index.html", file=sys.stderr)
+                  sys.exit(1)
+              html = old_fn_pat.sub(lambda _: new_ensure_fn, html, count=1)
 
-          cat << 'EOF' > LICENSE
-          MIT License
+          # 2. Ensure applyTypographyGlobally forces font-family repaint on documentElement & body
+          old_set_font = "rs.setProperty('--font-main', currentFont.family);"
+          new_set_font = (
+              "rs.setProperty('--font-main', currentFont.family);\n"
+              "                  document.body.style.fontFamily = currentFont.family;"
+          )
+          if "document.body.style.fontFamily = currentFont.family;" not in html and old_set_font in html:
+              html = html.replace(old_set_font, new_set_font, 1)
 
-          Copyright (c) 2026 Anis Mondal
+          # 3. Show brief loading feedback when picking a font in the dialog
+          old_click = "                      currentFont = f;\n                      fontDlg.close();\n                      await ensureFontLoaded(currentFont);"
+          new_click = (
+              "                      currentFont = f;\n"
+              "                      fontDlg.close();\n"
+              "                      badgeEl.textContent = 'Loading ' + f.name + '…';\n"
+              "                      pickerNameEl.textContent = f.name;\n"
+              "                      await ensureFontLoaded(currentFont);"
+          )
+          if "badgeEl.textContent = 'Loading ' + f.name" not in html and old_click in html:
+              html = html.replace(old_click, new_click, 1)
 
-          Permission is hereby granted, free of charge, to any person obtaining a copy
-          of this software and associated documentation files (the "Software"), to deal
-          in the Software without restriction, including without limitation the rights
-          to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-          copies of the Software, and to permit persons to whom the Software is
-          furnished to do so, subject to the following conditions:
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+          print("Successfully patched index.html with reliable font switching.")
 
-          The above copyright notice and this permission notice shall be included in all
-          copies or substantial portions of the Software.
-
-          THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-          IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-          FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-          AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-          LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-          OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-          SOFTWARE.
-          EOF
-
+      - name: Commit fixed index.html
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html README.md LICENSE
+          git add index.html
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "fix: restore index.html, update README layout, and add MIT license"
+            git commit -m "fix: load variable fonts via ArrayBuffer with full descriptors and Google Fonts fallback"
             git push
           fi
