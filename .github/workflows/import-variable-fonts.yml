@@ -1,4 +1,4 @@
-name: Upgrade FlexType Studio with Portfolio Expressive UI
+name: Fix Floating Dock Layout & Ellipsis
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  upgrade-expressive-ui:
+  fix-dock:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Inject Portfolio Expressive Animations, Touch Physics & Floating Dock into index.html
+      - name: Patch floating dock CSS in index.html
         shell: python
         run: |
           import re
@@ -27,486 +27,77 @@ jobs:
           with open("index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          def upsert(src, start_m, end_m, block, anchor):
-              pattern = re.compile(re.escape(start_m) + r".*?" + re.escape(end_m), re.S)
-              if pattern.search(src):
-                  return pattern.sub(lambda _: block, src, count=1)
-              if anchor not in src:
-                  print(f"Anchor not found: {anchor}", file=sys.stderr)
-                  sys.exit(1)
-              return src.replace(anchor, block + "\n" + anchor, 1)
+          START_M = "/* === FLOATING DOCK FIX CSS START === */"
+          END_M = "/* === FLOATING DOCK FIX CSS END === */"
 
-          svg_block = r'''<!-- === PORTFOLIO EXPRESSIVE ICONS START === -->
-                <symbol id="ic-tune" viewBox="0 0 24 24"><path d="M4 17h5a1 1 0 0 1 0 2H4a1 1 0 0 1 0-2Zm0-12h9a1 1 0 0 1 0 2H4a1 1 0 0 1 0-2Zm10 15a1 1 0 0 1-1-1v-4a1 1 0 0 1 2 0v1h5a1 1 0 0 1 0 2h-5v1a1 1 0 0 1-1 1ZM8 14a1 1 0 0 1-1-1v-1H4a1 1 0 0 1 0-2h3V9a1 1 0 0 1 2 0v4a1 1 0 0 1-1 1Zm4-2a1 1 0 0 1 1-1h7a1 1 0 0 1 0 2h-7a1 1 0 0 1-1-1Zm5-3a1 1 0 0 1-1-1V4a1 1 0 0 1 2 0v1h2a1 1 0 0 1 0 2h-2v1a1 1 0 0 1-1 1Z"/></symbol>
-                <symbol id="ic-sparkles" viewBox="0 0 24 24"><path d="M11.2 2.6c.3-.8 1.3-.8 1.6 0l1.9 4.9 4.9 1.9c.8.3.8 1.3 0 1.6l-4.9 1.9-1.9 4.9c-.3.8-1.3.8-1.6 0l-1.9-4.9-4.9-1.9c-.8-.3-.8-1.3 0-1.6l4.9-1.9 1.9-4.9Zm7.2 12.1c.2-.5.8-.5 1 0l.8 2 2 .8c.5.2.5.8 0 1l-2 .8-.8 2c-.2.5-.8.5-1 0l-.8-2-2-.8c-.5-.2-.5-.8 0-1l2-.8.8-2Z"/></symbol>
-                <symbol id="ic-font-pick" viewBox="0 0 24 24"><path d="M9.9 4.6c.4-.9 1.7-.9 2.1 0l6.4 14.3a1.2 1.2 0 1 1-2.2 1l-1.4-3.2H7.2l-1.4 3.2a1.2 1.2 0 1 1-2.2-1L9.9 4.6Zm1.1 3.7-2.8 6.2h5.6L11 8.3Z"/></symbol>
-                <!-- === PORTFOLIO EXPRESSIVE ICONS END === -->'''
-
-          css_block = r'''/* === PORTFOLIO EXPRESSIVE UI CSS START === */
-              /* Full 9-Tone Material You Expressive Palette (Copied from Portfolio) */
-              .tone-purple { --ac: #f5c5f7; --on-ac: #5e3a63; --ap: #78527c; --on-ap: #fff7fa; }
-              .tone-pink   { --ac: #f6acc2; --on-ac: #602c3d; --ap: #884d60; --on-ap: #fff7f7; }
-              .tone-blue   { --ac: #b6ccff; --on-ac: #2d426d; --ap: #4a5f8b; --on-ap: #f9f8ff; }
-              .tone-green  { --ac: #bbefc2; --on-ac: #2b5a38; --ap: #3a6945; --on-ap: #e8ffe8; }
-              .tone-yellow { --ac: #fada8b; --on-ac: #604a09; --ap: #735c1b; --on-ap: #fff8ef; }
-              .tone-orange { --ac: #ffb192; --on-ac: #633019; --ap: #8b5037; --on-ap: #fff7f5; }
-              .tone-teal   { --ac: #a8f0e9; --on-ac: #025c57; --ap: #1c6a65; --on-ap: #e1fffb; }
-              .tone-red    { --ac: #fdaca7; --on-ac: #622c29; --ap: #8c4d4a; --on-ap: #fff7f6; }
-              .tone-indigo { --ac: #d8d6ff; --on-ac: #2b2a66; --ap: #4e4d94; --on-ap: #f8f7ff; }
-
-              html[data-theme="dark"] .tone-purple { --ac: #644667; --on-ac: #fed7ff; --ap: #e0bbe1; --on-ap: #4e3252; }
-              html[data-theme="dark"] .tone-pink   { --ac: #734553; --on-ac: #ffdae3; --ap: #f3b6c7; --on-ap: #5e3341; }
-              html[data-theme="dark"] .tone-blue   { --ac: #435274; --on-ac: #d9e3ff; --ap: #b7c6ee; --on-ap: #304060; }
-              html[data-theme="dark"] .tone-green  { --ac: #375a3e; --on-ac: #c5edc9; --ap: #a9d0ad; --on-ap: #25472d; }
-              html[data-theme="dark"] .tone-yellow { --ac: #63501f; --on-ac: #fce1a1; --ap: #dec487; --on-ap: #4f3e0e; }
-              html[data-theme="dark"] .tone-orange { --ac: #754733; --on-ac: #ffdccf; --ap: #f8b89f; --on-ap: #603523; }
-              html[data-theme="dark"] .tone-teal   { --ac: #265b57; --on-ac: #b8eee8; --ap: #9bd0cb; --on-ap: #0e4844; }
-              html[data-theme="dark"] .tone-red    { --ac: #764542; --on-ac: #ffdbd8; --ap: #f9b6b1; --on-ap: #613331; }
-              html[data-theme="dark"] .tone-indigo { --ac: #3b3a78; --on-ac: #e3e1ff; --ap: #bebcff; --on-ap: #22215c; }
-
-              /* Morphing Blob Icon Containers (Copied from Portfolio) */
-              .m3-ico {
-                position: relative; display: inline-grid; place-items: center;
-                width: 48px; height: 48px; flex: none;
-                user-select: none; -webkit-user-select: none;
-              }
-              .m3-ico.sm { width: 38px; height: 38px; }
-              .m3-ico .blob-svg {
-                position: absolute; inset: 0; width: 100%; height: 100%;
-                fill: var(--ac, var(--pri-c));
-                transition: fill 0.38s ease, transform 0.72s cubic-bezier(0.34, 1.45, 0.45, 1);
-              }
-              .m3-ico .svg-ic {
-                position: relative; width: 48%; height: 48%;
-                color: var(--on-ac, var(--on-pri-c));
-                transition: color 0.38s ease;
-              }
-              .m3-ico.is-hot .blob-svg { fill: var(--ap, var(--pri)); }
-              .m3-ico.is-hot .svg-ic   { color: var(--on-ap, var(--on-pri)); }
-
-              .panel-title-wrap {
-                display: flex; align-items: center; gap: 14px; min-width: 0;
-              }
-              .panel-title-wrap > div { min-width: 0; }
-
-              /* Tactile Spring Card & Pill Base */
-              .btn, .upload-pill, .font-picker-btn, .font-opt, .mini-reset,
-              .ic-btn, .dlg-close, .fv-stat, .fv-axis-chip, .chip {
-                user-select: none;
-                -webkit-user-select: none;
-                -webkit-touch-callout: none;
-                touch-action: manipulation;
-                transform-origin: center center;
-              }
-              html.has-js :is(.btn, .upload-pill, .font-picker-btn, .font-opt, .mini-reset, .ic-btn, .dlg-close, .fv-stat, .panel):not(.fx-reveal) {
-                transition: background-color 0.22s ease, color 0.22s ease !important;
-              }
-
-              /* Button & Badge Pop-Pulse Feedback */
-              .pop-pulse {
-                animation: btnPop 0.34s cubic-bezier(0.34, 1.45, 0.42, 1);
-              }
-              @keyframes btnPop {
-                0%   { transform: scale(1); }
-                45%  { transform: scale(1.045); }
-                100% { transform: scale(1); }
-              }
-
-              /* Expressive Floating Mobile Bottom Dock (Copied from Portfolio) */
+          dock_fix_css = r'''/* === FLOATING DOCK FIX CSS START === */
               .float-dock {
-                position: fixed;
-                left: 50%;
-                bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-                transform: translate(-50%, 170%);
-                z-index: 45;
-                display: none;
-                align-items: center;
-                gap: 8px;
-                padding: 8px;
-                background: var(--surf-high);
-                border-radius: 999px;
-                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-                visibility: hidden;
-                transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s 0.5s;
+                width: max-content !important;
+                max-width: min(calc(100vw - 28px), 360px) !important;
+                flex-wrap: nowrap !important;
+                align-items: center !important;
+                box-sizing: border-box !important;
               }
-              .float-dock.is-shown {
-                transform: translate(-50%, 0);
-                visibility: visible;
-                transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s;
+              #dock-export {
+                flex: 1 1 auto !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                min-height: max(46px, 3.15rem) !important;
+                height: auto !important;
+                padding: 0.65rem 1.15rem !important;
+                gap: 8px !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
               }
-              .float-dock .btn {
-                min-height: 46px;
-                padding: 10px 18px;
-                font-size: 0.96rem;
+              #dock-export .svg-ic {
+                flex: 0 0 auto !important;
+                width: 1.25em !important;
+                height: 1.25em !important;
+              }
+              #dock-export > span {
+                display: block !important;
+                min-width: 0 !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                white-space: nowrap !important;
+                line-height: 1.25 !important;
               }
               .float-dock .btn.round {
-                min-height: 46px;
-                padding: 0;
-                width: 46px;
-                height: 46px;
-                border-radius: 23px;
+                flex: 0 0 auto !important;
+                width: max(46px, 3.15rem) !important;
+                height: max(46px, 3.15rem) !important;
+                min-width: max(46px, 3.15rem) !important;
+                min-height: max(46px, 3.15rem) !important;
+                aspect-ratio: 1 / 1 !important;
+                padding: 0 !important;
+                border-radius: 999px;
               }
-              @media (max-width: 760px) {
-                .float-dock { display: flex; }
-                body { padding-bottom: 92px; }
-              }
-              /* === PORTFOLIO EXPRESSIVE UI CSS END === */'''
+              /* === FLOATING DOCK FIX CSS END === */'''
 
-          dock_html = r'''<!-- === PORTFOLIO FLOATING DOCK HTML START === -->
-            <div class="float-dock" id="float-dock" aria-label="Quick Actions">
-              <button class="btn btn-fill" id="dock-export" type="button">
-                <svg class="svg-ic"><use href="#ic-download"/></svg>
-                <span>Export TTF</span>
-              </button>
-              <button class="btn btn-tonal round" id="dock-fonts" type="button" aria-label="Choose Font">
-                <svg class="svg-ic"><use href="#ic-font-pick"/></svg>
-              </button>
-              <button class="btn btn-tonal round" id="dock-theme" type="button" aria-label="Accent Theme">
-                <svg class="svg-ic"><use href="#ic-palette"/></svg>
-              </button>
-            </div>
-            <!-- === PORTFOLIO FLOATING DOCK HTML END === -->'''
+          # Also ensure round dock buttons keep perfect circle radius when resting after spring release
+          html = html.replace(
+              "const restR = isStat ? 22 : (isRound ? 23 : 16);",
+              "const restR = isStat ? 22 : (isRound ? Math.max(23, Math.round((el.offsetHeight || 46) / 2)) : 16);"
+          )
 
-          js_block = r'''/* === PORTFOLIO EXPRESSIVE ENGINE JS START === */
-                (() => {
-                  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                  const PTS_E = 72;
-                  const EXP_SHAPES = {
-                    petal9: [9, 0.058], sun8: [8, 0.105], blossom6: [6, 0.13],
-                    clover4: [4, 0.145], star10: [10, 0.085], gem7: [7, 0.09],
-                    pent5: [5, 0.072], tri3: [3, 0.135], scallo12: [12, 0.042],
-                    squircle: [4, 0]
-                  };
-                  const EXP_NAMES = Object.keys(EXP_SHAPES);
-
-                  function calcRadii(name) {
-                    const out = new Array(PTS_E);
-                    if (name === 'squircle') {
-                      const norm = Math.pow(2, 0.25);
-                      for (let i = 0; i < PTS_E; i++) {
-                        const t = (Math.PI * 2 * i) / PTS_E;
-                        out[i] = 1 / Math.pow(Math.pow(Math.abs(Math.cos(t)), 4) + Math.pow(Math.abs(Math.sin(t)), 4), 0.25) / norm;
-                      }
-                      return out;
-                    }
-                    const pair = EXP_SHAPES[name] || EXP_SHAPES.petal9;
-                    const lobes = pair[0], amp = pair[1];
-                    for (let i = 0; i < PTS_E; i++) {
-                      const t = (Math.PI * 2 * i) / PTS_E;
-                      out[i] = (1 + amp * Math.cos(lobes * (t + Math.PI / 2))) / (1 + amp);
-                    }
-                    return out;
-                  }
-
-                  function toSvgPath(radii, scale) {
-                    const sc = scale || 0.96;
-                    const coords = radii.map((r, i) => {
-                      const t = (Math.PI * 2 * i) / PTS_E;
-                      return [sc * r * Math.cos(t), sc * r * Math.sin(t)];
-                    });
-                    let d = 'M' + coords[0][0].toFixed(3) + ',' + coords[0][1].toFixed(3);
-                    for (let i = 0; i < PTS_E; i++) {
-                      const a = coords[(i + PTS_E - 1) % PTS_E], b = coords[i], c = coords[(i + 1) % PTS_E], e = coords[(i + 2) % PTS_E];
-                      d += 'C' + (b[0] + (c[0] - a[0]) / 6).toFixed(3) + ',' + (b[1] + (c[1] - a[1]) / 6).toFixed(3) + ' ' +
-                           (c[0] - (e[0] - b[0]) / 6).toFixed(3) + ',' + (c[1] - (e[1] - b[1]) / 6).toFixed(3) + ' ' +
-                           c[0].toFixed(3) + ',' + c[1].toFixed(3);
-                    }
-                    return d + 'Z';
-                  }
-
-                  class PortfolioSpringMorph {
-                    constructor(pathEl, initialShape) {
-                      this.el = pathEl;
-                      this.cur = calcRadii(initialShape);
-                      this.raf = 0;
-                      this.el.setAttribute('d', toSvgPath(this.cur, 0.96));
-                    }
-                    morphTo(targetShape, duration) {
-                      cancelAnimationFrame(this.raf);
-                      const from = this.cur.slice();
-                      const to = calcRadii(targetShape);
-                      const dur = duration === undefined ? 740 : duration;
-                      if (!dur || reduceMotion) {
-                        this.cur = to;
-                        this.el.setAttribute('d', toSvgPath(to, 0.96));
-                        return;
-                      }
-                      const t0 = performance.now();
-                      const tick = (now) => {
-                        const u = Math.min(1, (now - t0) / dur);
-                        const q = u - 1;
-                        const ease = 1 + 2.2 * q * q * q + 1.2 * q * q;
-                        for (let i = 0; i < PTS_E; i++) this.cur[i] = from[i] + (to[i] - from[i]) * ease;
-                        this.el.setAttribute('d', toSvgPath(this.cur, 0.96));
-                        if (u < 1) this.raf = requestAnimationFrame(tick);
-                      };
-                      this.raf = requestAnimationFrame(tick);
-                    }
-                  }
-
-                  /* A. Inject Funky Morphing M3 Icon Blobs into Panel Headers */
-                  const iconConfigs = [
-                    { sel: 'section.panel[data-ambient="green:petal9"] .panel-head', tone: 'green', shape: 'petal9', sym: 'ic-tune' },
-                    { sel: 'section.panel[data-ambient="orange:blossom6"] .panel-head', tone: 'orange', shape: 'blossom6', sym: 'ic-sparkles' },
-                    { sel: '#font-viewer-sec .panel-head', tone: 'blue', shape: 'gem7', sym: 'ic-eye' }
-                  ];
-                  iconConfigs.forEach((cfg) => {
-                    const head = document.querySelector(cfg.sel);
-                    if (!head || head.querySelector('.m3-ico')) return;
-                    const firstBlock = head.firstElementChild;
-                    if (!firstBlock) return;
-                    const wrap = document.createElement('div');
-                    wrap.className = 'panel-title-wrap';
-                    const ico = document.createElement('span');
-                    ico.className = 'm3-ico tone-' + cfg.tone;
-                    ico.dataset.shape = cfg.shape;
-                    ico.innerHTML = '<svg class="blob-svg"></svg><svg class="svg-ic"><use href="#' + cfg.sym + '"/></svg>';
-                    head.insertBefore(wrap, firstBlock);
-                    wrap.appendChild(ico);
-                    wrap.appendChild(firstBlock);
-                  });
-
-                  const iconStore = new WeakMap();
-                  function initBlob(ico) {
-                    if (iconStore.has(ico)) return iconStore.get(ico);
-                    const svg = ico.querySelector('.blob-svg');
-                    if (!svg) return null;
-                    const base = EXP_SHAPES[ico.dataset.shape] ? ico.dataset.shape : 'petal9';
-                    svg.setAttribute('viewBox', '-1 -1 2 2');
-                    let path = svg.querySelector('path');
-                    if (!path) {
-                      path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                      svg.appendChild(path);
-                    }
-                    const morph = new PortfolioSpringMorph(path, base);
-                    const alt = EXP_NAMES[(EXP_NAMES.indexOf(base) + 4) % EXP_NAMES.length];
-                    const st = { morph, base, alt, angle: 0, svg, timer: 0 };
-                    iconStore.set(ico, st);
-                    return st;
-                  }
-                  document.querySelectorAll('.m3-ico').forEach(initBlob);
-
-                  function setBlobHot(ico, hot) {
-                    const st = initBlob(ico);
-                    if (!st) return;
-                    clearTimeout(st.timer);
-                    st.morph.morphTo(hot ? st.alt : st.base, reduceMotion ? 0 : 720);
-                    st.angle += hot ? 38 : -38;
-                    if (!reduceMotion) st.svg.style.transform = 'rotate(' + st.angle + 'deg) scale(' + (hot ? 1.12 : 1) + ')';
-                    ico.classList.toggle('is-hot', hot);
-                  }
-
-                  const BLOB_HOST = '.panel, .m3-ico';
-                  document.addEventListener('pointerover', (e) => {
-                    if (e.pointerType !== 'mouse') return;
-                    const host = e.target.closest && e.target.closest(BLOB_HOST);
-                    if (!host || host._blobHot) return;
-                    const ico = host.classList.contains('m3-ico') ? host : host.querySelector('.m3-ico');
-                    if (!ico) return;
-                    host._blobHot = true;
-                    setBlobHot(ico, true);
-                  });
-                  document.addEventListener('pointerout', (e) => {
-                    if (e.pointerType !== 'mouse') return;
-                    const host = e.target.closest && e.target.closest(BLOB_HOST);
-                    if (!host || !host._blobHot) return;
-                    if (e.relatedTarget && host.contains(e.relatedTarget)) return;
-                    const ico = host.classList.contains('m3-ico') ? host : host.querySelector('.m3-ico');
-                    if (ico) setBlobHot(ico, false);
-                    host._blobHot = false;
-                  });
-                  document.addEventListener('pointerdown', (e) => {
-                    if (e.pointerType === 'mouse') return;
-                    const host = e.target.closest && e.target.closest(BLOB_HOST);
-                    if (!host) return;
-                    const ico = host.classList.contains('m3-ico') ? host : host.querySelector('.m3-ico');
-                    if (!ico) return;
-                    const st = initBlob(ico);
-                    setBlobHot(ico, true);
-                    st.timer = setTimeout(() => setBlobHot(ico, false), 850);
-                  }, { passive: true });
-
-                  /* B. Enhanced Portfolio Card & Stat Touch Spring Physics (without blocking sliders/inputs) */
-                  const EXTRA_CARD_SEL = '.fv-stat, .float-dock .btn.round, .mini-reset';
-                  const extraMap = new WeakMap();
-
-                  function getExtraSpring(el) {
-                    let st = extraMap.get(el);
-                    if (!st) {
-                      const isRound = el.matches('.float-dock .btn.round');
-                      const isStat = el.matches('.fv-stat');
-                      const restR = isStat ? 22 : (isRound ? 23 : 16);
-                      st = { isRound, isStat, restR, r: restR, vr: 0, targetR: restR, sx: 1, vsx: 0, targetSx: 1, sy: 1, vsy: 0, targetSy: 1, raf: 0, last: 0, holdTimer: 0, pressedAt: 0, hovered: false, pressed: false };
-                      extraMap.set(el, st);
-                    }
-                    return st;
-                  }
-
-                  function runExtraSpring(el, st) {
-                    if (reduceMotion) {
-                      st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
-                      if (!st.isStat) el.style.borderRadius = st.r.toFixed(2) + 'px';
-                      el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : 'scale3d(' + st.sx.toFixed(4) + ',' + st.sy.toFixed(4) + ',1)';
-                      return;
-                    }
-                    if (st.raf) return;
-                    st.last = performance.now();
-                    const step = (now) => {
-                      let frameDt = Math.min(0.036, Math.max(0.002, (now - st.last) / 1000));
-                      st.last = now;
-                      const kR = st.pressed ? 210 : 155, dR = st.pressed ? 16.5 : 13.5;
-                      const kS = st.pressed ? 245 : 185, dS = st.pressed ? 16.5 : 11.2;
-                      while (frameDt > 0) {
-                        const dt = Math.min(0.004, frameDt);
-                        frameDt -= dt;
-                        if (!st.isStat) {
-                          st.vr += ((st.targetR - st.r) * kR - st.vr * dR) * dt;
-                          st.r += st.vr * dt;
-                        }
-                        st.vsx += ((st.targetSx - st.sx) * kS - st.vsx * dS) * dt;
-                        st.sx += st.vsx * dt;
-                        st.vsy += ((st.targetSy - st.sy) * kS - st.vsy * dS) * dt;
-                        st.sy += st.vsy * dt;
-                      }
-                      if (!st.isStat) el.style.borderRadius = Math.max(8, Math.min(st.restR + 2, st.r)).toFixed(2) + 'px';
-                      el.style.transform = 'scale3d(' + st.sx.toFixed(4) + ',' + st.sy.toFixed(4) + ',1)';
-                      const doneR = st.isStat || (Math.abs(st.targetR - st.r) < 0.05 && Math.abs(st.vr) < 0.25);
-                      if (doneR && Math.abs(st.targetSx - st.sx) < 0.0005 && Math.abs(st.targetSy - st.sy) < 0.0005) {
-                        st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
-                        st.vr = st.vsx = st.vsy = 0;
-                        if (!st.isStat) el.style.borderRadius = st.r.toFixed(2) + 'px';
-                        el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : 'scale3d(' + st.sx.toFixed(4) + ',' + st.sy.toFixed(4) + ',1)';
-                        st.raf = 0;
-                      } else {
-                        st.raf = requestAnimationFrame(step);
-                      }
-                    };
-                    st.raf = requestAnimationFrame(step);
-                  }
-
-                  function syncExtra(el) {
-                    const st = getExtraSpring(el);
-                    if (st.isStat) {
-                      st.targetSx = st.pressed ? 0.96 : (st.hovered ? 1.015 : 1);
-                      st.targetSy = st.pressed ? 0.955 : (st.hovered ? 1.015 : 1);
-                    } else if (st.pressed) {
-                      st.targetR = 11; st.targetSx = 0.91; st.targetSy = 0.91;
-                    } else if (st.hovered) {
-                      st.targetR = 15; st.targetSx = 1.02; st.targetSy = 1.02;
-                    } else {
-                      st.targetR = st.restR; st.targetSx = 1; st.targetSy = 1;
-                    }
-                    runExtraSpring(el, st);
-                  }
-
-                  let activeExtra = null;
-                  function releaseExtra(immediate) {
-                    if (!activeExtra) return;
-                    const el = activeExtra;
-                    activeExtra = null;
-                    const st = getExtraSpring(el);
-                    const minHold = immediate ? 0 : Math.max(0, 140 - (performance.now() - st.pressedAt));
-                    clearTimeout(st.holdTimer);
-                    const done = () => {
-                      st.pressed = false;
-                      if (!reduceMotion) { st.vsx += st.isStat ? 0.16 : 0.28; st.vsy += st.isStat ? 0.18 : 0.34; }
-                      syncExtra(el);
-                    };
-                    if (minHold > 0) st.holdTimer = setTimeout(done, minHold);
-                    else done();
-                  }
-
-                  document.addEventListener('pointerdown', (e) => {
-                    const el = e.target.closest && e.target.closest(EXTRA_CARD_SEL);
-                    if (!el) return;
-                    releaseExtra(true);
-                    activeExtra = el;
-                    const st = getExtraSpring(el);
-                    st.pressed = true;
-                    st.pressedAt = performance.now();
-                    triggerHaptic(5, 30);
-                    syncExtra(el);
-                  }, { passive: true });
-                  ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => releaseExtra(false), { passive: true }));
-                  window.addEventListener('scroll', () => releaseExtra(true), { passive: true });
-
-                  /* C. Staggered Scroll Reveal Cleanup (prevents CSS transitions fighting JS springs) */
-                  document.querySelectorAll('.panel.fx-reveal').forEach((el, idx) => {
-                    el.style.transitionDelay = Math.min(idx * 60, 240) + 'ms';
-                    const obs = new IntersectionObserver((entries) => {
-                      if (!entries[0].isIntersecting) return;
-                      el.classList.add('is-in');
-                      obs.disconnect();
-                      setTimeout(() => {
-                        el.classList.remove('fx-reveal', 'fx-pop', 'is-in');
-                        el.style.transitionDelay = '';
-                      }, 760 + Math.min(idx * 60, 240));
-                    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
-                    obs.observe(el);
-                  });
-
-                  /* D. Pop-Pulse Feedback when Active Font Changes */
-                  const activeBadge = document.getElementById('active-font-badge');
-                  const exportBtn = document.getElementById('download-instanced-ttf');
-                  if (activeBadge) {
-                    new MutationObserver(() => {
-                      [activeBadge, exportBtn].filter(Boolean).forEach((el) => {
-                        el.classList.remove('pop-pulse');
-                        void el.offsetWidth;
-                        el.classList.add('pop-pulse');
-                      });
-                    }).observe(activeBadge, { childList: true, characterData: true, subtree: true });
-                  }
-
-                  /* E. Floating Mobile Bottom Dock Wiring (Copied from Portfolio) */
-                  const dock = document.getElementById('float-dock');
-                  const fontBar = document.getElementById('font-bar-card');
-                  const exportSec = exportBtn ? exportBtn.closest('section') : null;
-                  const dockExport = document.getElementById('dock-export');
-                  const dockFonts = document.getElementById('dock-fonts');
-                  const dockTheme = document.getElementById('dock-theme');
-
-                  if (dockExport && exportBtn) {
-                    dockExport.addEventListener('click', () => {
-                      exportBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      setTimeout(() => exportBtn.click(), 380);
-                    });
-                  }
-                  if (dockFonts) {
-                    dockFonts.addEventListener('click', () => {
-                      const openFont = document.getElementById('open-font-dlg');
-                      if (openFont) openFont.click();
-                    });
-                  }
-                  if (dockTheme) {
-                    dockTheme.addEventListener('click', () => {
-                      const openTheme = document.getElementById('open-theme-dlg');
-                      if (openTheme) openTheme.click();
-                    });
-                  }
-
-                  if (dock && fontBar && 'IntersectionObserver' in window) {
-                    let topVisible = true;
-                    let exportVisible = false;
-                    const syncDock = () => dock.classList.toggle('is-shown', !topVisible && !exportVisible);
-                    new IntersectionObserver((en) => { topVisible = en[0].isIntersecting; syncDock(); }).observe(fontBar);
-                    if (exportSec) {
-                      new IntersectionObserver((en) => { exportVisible = en[0].isIntersecting; syncDock(); }, { threshold: 0.25 }).observe(exportSec);
-                    }
-                  }
-                })();
-                /* === PORTFOLIO EXPRESSIVE ENGINE JS END === */'''
-
-          html = upsert(html, "<!-- === PORTFOLIO EXPRESSIVE ICONS START === -->", "<!-- === PORTFOLIO EXPRESSIVE ICONS END === -->", svg_block, "</defs>")
-          html = upsert(html, "/* === PORTFOLIO EXPRESSIVE UI CSS START === */", "/* === PORTFOLIO EXPRESSIVE UI CSS END === */", css_block, "</style>")
-          html = upsert(html, "<!-- === PORTFOLIO FLOATING DOCK HTML START === -->", "<!-- === PORTFOLIO FLOATING DOCK HTML END === -->", dock_html, '<dialog class="m3-dialog" id="font-dlg"')
-          html = upsert(html, "/* === PORTFOLIO EXPRESSIVE ENGINE JS START === */", "/* === PORTFOLIO EXPRESSIVE ENGINE JS END === */", js_block, "boot();")
+          pattern = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
+          if pattern.search(html):
+              html = pattern.sub(lambda _: dock_fix_css, html, count=1)
+          else:
+              anchor = "</style>"
+              if anchor not in html:
+                  print("Anchor </style> not found in index.html", file=sys.stderr)
+                  sys.exit(1)
+              html = html.replace(anchor, dock_fix_css + "\n" + anchor, 1)
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print("Successfully upgraded index.html with full Portfolio Expressive UI & touch physics.")
+          print("Successfully patched floating dock layout and ellipsis.")
 
-      - name: Commit upgraded index.html
+      - name: Commit updated index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -514,6 +105,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "feat: port full Material You Expressive animations, blob morphing, spring physics, and floating dock"
+            git commit -m "fix: keep floating dock Export TTF single-line with ellipsis and circular icon buttons"
             git push
           fi
