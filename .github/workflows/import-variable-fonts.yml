@@ -15,15 +15,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Reset to good commit 5d2a18e, update README.md, and add MIT LICENSE
+      - name: Restore index.html from 5d2a18e, update README.md, and add MIT LICENSE
         run: |
           set -e
 
-          # Verify parent commit 5d2a18e exists before resetting
-          git cat-file -e 5d2a18e^{commit}
-
-          # Remove bad commit 79f315e (and this one-time workflow commit) to restore index.html
-          git reset --hard 5d2a18e
+          # Restore only index.html from the last good commit without touching .github/workflows
+          git checkout 5d2a18e -- index.html
 
           cat << 'EOF' > README.md
           <div align="center">
@@ -86,6 +83,10 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md LICENSE
-          git commit -m "docs: update README layout and add MIT license"
-          git push --force origin main
+          git add index.html README.md LICENSE
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "fix: restore index.html, update README layout, and add MIT license"
+            git push
+          fi
