@@ -2809,6 +2809,229 @@
         setTimeout(syncDynamicOtfButton, 400);
       })();
       /* === FLEXTYPE POLISH JS END === */
+/* === FLEXTYPE IMPORT STYLE FIX START === */
+      (() => {
+        const okToast = document.getElementById('ok-toast');
+        const pasteDlg = document.getElementById('paste-dlg');
+        const pasteText = document.getElementById('paste-style-text');
+        let okTimer = 0;
+        let modalHistoryPushed = false;
+
+        function showSuccess(msg) {
+          if (!okToast) return;
+          clearTimeout(okTimer);
+          okToast.textContent = msg;
+          okToast.classList.add('is-shown');
+          triggerHaptic(8, 0);
+          okTimer = setTimeout(() => okToast.classList.remove('is-shown'), 3200);
+        }
+
+        function resetButton(id) {
+          const oldEl = document.getElementById(id);
+          if (!oldEl || !oldEl.parentNode) return oldEl;
+          const fresh = oldEl.cloneNode(true);
+          oldEl.parentNode.replaceChild(fresh, oldEl);
+          return fresh;
+        }
+
+        function normalizeFontName(name) {
+          return String(name || '').replace(/\s*\(Imported\)$/i, '').trim().toLowerCase();
+        }
+
+        function buildStyleCode() {
+          const isLocal = String(currentFont.id || '').startsWith('local-');
+          const payload = {
+            v: 1,
+            id: currentFont.id,
+            name: currentFont.name.replace(/\s*\(Imported\)$/i, '').trim(),
+            isLocal: isLocal,
+            size: baseSize,
+            axes: values
+          };
+          return 'FLEXTYPE_STYLE|' + JSON.stringify(payload);
+        }
+
+        function parseStyleCode(raw) {
+          const txt = String(raw || '').trim();
+          if (!txt) return null;
+          const idx = txt.indexOf('FLEXTYPE_STYLE|');
+          const jsonStr = idx !== -1 ? txt.slice(idx + 'FLEXTYPE_STYLE|'.length).trim() : txt;
+          try {
+            const obj = JSON.parse(jsonStr);
+            if (!obj || typeof obj !== 'object' || !obj.axes || typeof obj.axes !== 'object') return null;
+            return obj;
+          } catch {
+            return null;
+          }
+        }
+
+        async function applyStyleDirect(payload) {
+          const targetNorm = normalizeFontName(payload.name);
+          let match = FONTS.find(f => f.id === payload.id);
+          if (!match && targetNorm) {
+            match = FONTS.find(f => normalizeFontName(f.name) === targetNorm);
+          }
+
+          if (!match) {
+            const label = payload.name || 'this custom font';
+            if (payload.isLocal) {
+              showWarning(
+                'Import Custom Font First',
+                'Please import "' + label + '" using "Import Font (.ttf / .otf)" first, then import this style.'
+              );
+            } else {
+              showWarning(
+                'Font Not Found',
+                '"' + label + '" is not available here. Import its variable font file first.'
+              );
+            }
+            return false;
+          }
+
+          currentFont = match;
+          await ensureFontLoaded(currentFont);
+          resetValues();
+
+          if (typeof payload.size === 'number' && !Number.isNaN(payload.size)) {
+            baseSize = Math.max(11, Math.min(22, payload.size));
+          }
+          for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
+            if (payload.axes && payload.axes[tag] !== undefined) {
+              const num = Number(payload.axes[tag]);
+              if (!Number.isNaN(num)) {
+                values[tag] = Math.max(cfg.min, Math.min(cfg.max, num));
+              }
+            }
+          }
+
+          renderFontDialogList();
+          renderSliders();
+          showSuccess('Applied style for ' + currentFont.name);
+          return true;
+        }
+
+        function openManualImportPopup(prefill) {
+          if (!pasteDlg || !pasteText) return;
+          pasteText.value = prefill || '';
+          if (!pasteDlg.open) {
+            pasteDlg.showModal();
+            try {
+              history.pushState({ flexStylePopup: true }, '');
+              modalHistoryPushed = true;
+            } catch {}
+          }
+          pasteText.focus();
+          requestAnimationFrame(() => {
+            pasteText.focus();
+            pasteText.click();
+          });
+        }
+
+        function closeManualImportPopup(fromBack) {
+          if (pasteDlg && pasteDlg.open) {
+            pasteDlg.close();
+          }
+          if (!fromBack && modalHistoryPushed) {
+            modalHistoryPushed = false;
+            if (history.state && history.state.flexStylePopup) {
+              try { history.back(); } catch {}
+            }
+          } else if (fromBack) {
+            modalHistoryPushed = false;
+          }
+        }
+
+        window.addEventListener('popstate', () => {
+          if (pasteDlg && pasteDlg.open) {
+            closeManualImportPopup(true);
+          }
+        });
+
+        // Rebind all style buttons cleanly so no stale listeners interfere
+        const copyBtn = resetButton('copy-style-btn');
+        const importBtn = resetButton('import-style-btn');
+        const topPasteBtn = resetButton('paste-style-btn');
+        const applyModalBtn = resetButton('apply-pasted-style');
+
+        if (pasteDlg) {
+          const oldClose = pasteDlg.querySelector('[data-close]');
+          if (oldClose && oldClose.parentNode) {
+            const freshClose = oldClose.cloneNode(true);
+            oldClose.parentNode.replaceChild(freshClose, oldClose);
+            freshClose.addEventListener('click', () => closeManualImportPopup(false));
+          }
+          pasteDlg.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            closeManualImportPopup(false);
+          });
+          pasteDlg.addEventListener('click', (e) => {
+            if (e.target === pasteDlg) closeManualImportPopup(false);
+          });
+        }
+
+        if (copyBtn) {
+          copyBtn.addEventListener('click', async () => {
+            const code = buildStyleCode();
+            try {
+              await navigator.clipboard.writeText(code);
+              showSuccess('Style copied! Tap Import Style anytime to restore.');
+            } catch {
+              openManualImportPopup(code);
+              pasteText.select();
+              showSuccess('Copy the style text from the box.');
+            }
+          });
+        }
+
+        async function handleImportStyleClick() {
+          let clip = '';
+          let readFailed = false;
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+              clip = await navigator.clipboard.readText();
+            } else {
+              readFailed = true;
+            }
+          } catch {
+            readFailed = true;
+          }
+
+          const parsed = parseStyleCode(clip);
+          if (parsed) {
+            await applyStyleDirect(parsed);
+            return;
+          }
+
+          if (!readFailed && clip && clip.trim()) {
+            showWarning(
+              'Invalid Clipboard Style',
+              'Clipboard contains other text. Paste or type a valid FlexType style code below.'
+            );
+          } else {
+            showWarning(
+              'Paste Style Manually',
+              'Could not find a valid style in clipboard. Paste your copied style code below.'
+            );
+          }
+          openManualImportPopup('');
+        }
+
+        if (importBtn) importBtn.addEventListener('click', handleImportStyleClick);
+        if (topPasteBtn) topPasteBtn.addEventListener('click', handleImportStyleClick);
+
+        if (applyModalBtn) {
+          applyModalBtn.addEventListener('click', async () => {
+            const parsed = parseStyleCode(pasteText ? pasteText.value : '');
+            if (!parsed) {
+              showWarning('Invalid Style Code', 'Please paste a valid style text copied using "Copy Style".');
+              return;
+            }
+            const ok = await applyStyleDirect(parsed);
+            if (ok) closeManualImportPopup(false);
+          });
+        }
+      })();
+      /* === FLEXTYPE IMPORT STYLE FIX END === */
 boot();
     })();
   </script>
