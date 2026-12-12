@@ -987,6 +987,22 @@
       }
     }
     /* === DESKTOP LAYOUT & BUTTON POLISH CSS END === */
+/* === MOBILE FONT BAR PILL MATCH CSS START === */
+    @media (max-width: 719px) {
+      .font-bar-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        flex-wrap: nowrap !important;
+      }
+      .font-bar-card > .font-picker-btn,
+      .font-bar-card > .upload-pill {
+        width: 100% !important;
+        flex: none !important;
+        min-height: 52px !important;
+        box-sizing: border-box !important;
+      }
+    }
+    /* === MOBILE FONT BAR PILL MATCH CSS END === */
 </style>
 </head>
 <body>
