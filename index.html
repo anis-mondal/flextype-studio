@@ -836,6 +836,52 @@
       body { padding-bottom: 92px; }
     }
     /* === PORTFOLIO EXPRESSIVE UI CSS END === */
+/* === FLOATING DOCK FIX CSS START === */
+    .float-dock {
+      width: max-content !important;
+      max-width: min(calc(100vw - 28px), 360px) !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      box-sizing: border-box !important;
+    }
+    #dock-export {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      min-height: max(46px, 3.15rem) !important;
+      height: auto !important;
+      padding: 0.65rem 1.15rem !important;
+      gap: 8px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+    }
+    #dock-export .svg-ic {
+      flex: 0 0 auto !important;
+      width: 1.25em !important;
+      height: 1.25em !important;
+    }
+    #dock-export > span {
+      display: block !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+      line-height: 1.25 !important;
+    }
+    .float-dock .btn.round {
+      flex: 0 0 auto !important;
+      width: max(46px, 3.15rem) !important;
+      height: max(46px, 3.15rem) !important;
+      min-width: max(46px, 3.15rem) !important;
+      min-height: max(46px, 3.15rem) !important;
+      aspect-ratio: 1 / 1 !important;
+      padding: 0 !important;
+      border-radius: 999px;
+    }
+    /* === FLOATING DOCK FIX CSS END === */
 </style>
 </head>
 <body>
@@ -3328,7 +3374,7 @@
           if (!st) {
             const isRound = el.matches('.float-dock .btn.round');
             const isStat = el.matches('.fv-stat');
-            const restR = isStat ? 22 : (isRound ? 23 : 16);
+            const restR = isStat ? 22 : (isRound ? Math.max(23, Math.round((el.offsetHeight || 46) / 2)) : 16);
             st = { isRound, isStat, restR, r: restR, vr: 0, targetR: restR, sx: 1, vsx: 0, targetSx: 1, sy: 1, vsy: 0, targetSy: 1, raf: 0, last: 0, holdTimer: 0, pressedAt: 0, hovered: false, pressed: false };
             extraMap.set(el, st);
           }
