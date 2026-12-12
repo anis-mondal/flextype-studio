@@ -952,6 +952,41 @@
       }
     }
     /* === COMMUNITY CARD CSS END === */
+/* === DESKTOP LAYOUT & BUTTON POLISH CSS START === */
+    .download-grid .btn .svg-ic {
+      display: none !important;
+    }
+    .comm-box {
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      gap: 10px !important;
+    }
+    @media (min-width: 720px) {
+      .comm-box {
+        grid-template-columns: 1fr 1fr !important;
+      }
+      .style-actions-row {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+      .style-actions-row .btn {
+        padding-inline: 14px !important;
+      }
+      .download-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 10px !important;
+      }
+      .download-grid .btn {
+        flex: 1 1 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        padding-inline: 14px !important;
+      }
+    }
+    /* === DESKTOP LAYOUT & BUTTON POLISH CSS END === */
 </style>
 </head>
 <body>
@@ -978,6 +1013,9 @@
       <symbol id="ic-gh" viewBox="0 0 24 24"><path d="M12 .3C5.37.3 0 5.67 0 12.3c0 5.3 3.44 9.8 8.2 11.38.6.11.82-.26.82-.58v-2.04c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .31.21.69.83.57C20.56 22.09 24 17.59 24 12.3 24 5.67 18.63.3 12 .3Z"/></symbol>
       <symbol id="ic-globe" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.93 6h-3.1a14.4 14.4 0 0 0-1.45-3.65A8.03 8.03 0 0 1 18.93 8ZM12 4.04c.86 1.15 1.54 2.5 1.96 3.96h-3.92c.42-1.46 1.1-2.81 1.96-3.96ZM9.62 4.35A14.4 14.4 0 0 0 8.17 8h-3.1a8.03 8.03 0 0 1 4.55-3.65ZM4.26 10h3.52a16.8 16.8 0 0 0 0 4H4.26a8.04 8.04 0 0 1 0-4Zm.81 6h3.1c.34 1.32.83 2.56 1.45 3.65A8.03 8.03 0 0 1 5.07 16Zm4.97 0h3.92c-.42 1.46-1.1 2.81-1.96 3.96-.86-1.15-1.54-2.5-1.96-3.96Zm4.26-2H9.7a14.8 14.8 0 0 1 0-4h4.6a14.8 14.8 0 0 1 0 4Zm.08 5.65c.62-1.09 1.11-2.33 1.45-3.65h3.1a8.03 8.03 0 0 1-4.55 3.65ZM16.22 14a16.8 16.8 0 0 0 0-4h3.52a8.04 8.04 0 0 1 0 4h-3.52Z"/></symbol>
       <!-- === COMMUNITY CARD ICONS END === -->
+<!-- === RESET ICON START === -->
+      <symbol id="ic-reset" viewBox="0 0 24 24"><path d="M12 5V2.8c0-.7-.85-1.05-1.35-.55L6.7 6.2a.78.78 0 0 0 0 1.1l3.95 3.95c.5.5 1.35.15 1.35-.55V8.5a5.5 5.5 0 1 1-5.44 6.27 1.1 1.1 0 1 0-2.18.3A7.7 7.7 0 1 0 12 5Z"/></symbol>
+      <!-- === RESET ICON END === -->
 </defs>
   </svg>
 
@@ -1045,7 +1083,10 @@
           <svg class="svg-ic"><use href="#ic-paste"/></svg>
           <span>Import Style</span>
         </button>
-        <button class="btn btn-ter" id="reset-btn" type="button">Reset Font Defaults</button>
+        <button class="btn btn-ter" id="reset-btn" type="button">
+          <svg class="svg-ic"><use href="#ic-reset"/></svg>
+          <span>Reset Font Defaults</span>
+        </button>
       </div>
       <!-- === STYLE ACTION ROW END === -->
     </section>
@@ -1070,12 +1111,10 @@
 
       <div class="download-grid">
         <button class="btn btn-fill" id="download-instanced-ttf" type="button">
-          <svg class="svg-ic"><use href="#ic-download"/></svg>
-          <span>Download Custom TTF</span>
+                    <span>Download Custom TTF</span>
         </button>
         <button class="btn btn-tonal" id="download-variable-ttf" type="button">
-          <svg class="svg-ic"><use href="#ic-download"/></svg>
-          <span>Original Variable TTF</span>
+                    <span>Original Variable TTF</span>
         </button>
         <button class="btn btn-ter" id="download-css" type="button">Download CSS</button>
       </div>
@@ -1166,20 +1205,16 @@
       <div class="comm-box">
         <a class="btn btn-fill" href="https://github.com/anis-mondal/flextype-studio" target="_blank" rel="noopener">
           <svg class="svg-ic"><use href="#ic-star"/></svg>
-          <span>Star Repository on GitHub</span>
+          <span>Star Repo on GitHub</span>
         </a>
-
-        <div class="comm-row">
-          <button class="btn btn-tonal" id="share-site-btn" type="button">
-            <svg class="svg-ic"><use href="#ic-share"/></svg>
-            <span>Share Website</span>
-          </button>
-          <a class="btn btn-tonal" href="https://github.com/anis-mondal" target="_blank" rel="noopener">
-            <svg class="svg-ic"><use href="#ic-gh"/></svg>
-            <span>GitHub Profile</span>
-          </a>
-        </div>
-
+        <button class="btn btn-tonal" id="share-site-btn" type="button">
+          <svg class="svg-ic"><use href="#ic-share"/></svg>
+          <span>Share Website</span>
+        </button>
+        <a class="btn btn-tonal" href="https://github.com/anis-mondal" target="_blank" rel="noopener">
+          <svg class="svg-ic"><use href="#ic-gh"/></svg>
+          <span>GitHub Profile</span>
+        </a>
         <a class="btn btn-ter" href="https://anis-mondal.vercel.app/" target="_blank" rel="noopener">
           <svg class="svg-ic"><use href="#ic-globe"/></svg>
           <span>Visit My Portfolio</span>
