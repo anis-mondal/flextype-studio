@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap">
 
   <script>
-    document.documentElement.classList.add('has-js');
+    document.documentElement.classList.add('has-js', 'is-booting');
     try {
       const savedPrefs = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -882,6 +882,19 @@
       border-radius: 999px;
     }
     /* === FLOATING DOCK FIX CSS END === */
+/* === BOOT FLASH FIX CSS START === */
+    html.is-booting .panel,
+    html.is-booting .float-dock {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      transform: translate3d(0, 30px, 0) scale(0.96) !important;
+      transition: none !important;
+      pointer-events: none !important;
+    }
+    html.is-booting #sliders-stack {
+      min-height: 420px;
+    }
+    /* === BOOT FLASH FIX CSS END === */
 </style>
 </head>
 <body>
@@ -3535,6 +3548,85 @@
         }
       })();
       /* === PORTFOLIO EXPRESSIVE ENGINE JS END === */
+/* === BOOT FLASH FIX JS START === */
+      (() => {
+        const rootEl = document.documentElement;
+        const slidersEl = document.getElementById('sliders-stack');
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let revealed = false;
+
+        function releaseAndReveal() {
+          if (revealed) return;
+          revealed = true;
+
+          const panels = [...document.querySelectorAll('main .panel')];
+
+          if (!reduce) {
+            // Reset panels to initial hidden reveal pose while still locked (no flash)
+            panels.forEach((p) => {
+              p.classList.remove('is-in');
+              p.classList.add('fx-reveal', 'fx-pop');
+              p.style.transitionDelay = '';
+            });
+          }
+
+          // Force layout settle with full slider heights, then unlock
+          void document.body.offsetHeight;
+          rootEl.classList.remove('is-booting');
+
+          // Re-measure ambient shapes & slider tracks after full layout is ready
+          window.dispatchEvent(new Event('resize'));
+
+          if (reduce || !('IntersectionObserver' in window)) {
+            panels.forEach((p) => p.classList.remove('fx-reveal', 'fx-pop', 'is-in'));
+            return;
+          }
+
+          let visibleOrder = 0;
+          const revealPanel = (p) => {
+            if (p.dataset.bootDone) return;
+            p.dataset.bootDone = '1';
+            const delay = Math.min(visibleOrder * 75, 225);
+            visibleOrder++;
+            p.style.transitionDelay = delay + 'ms';
+            requestAnimationFrame(() => p.classList.add('is-in'));
+            setTimeout(() => {
+              p.classList.remove('fx-reveal', 'fx-pop', 'is-in');
+              p.style.transitionDelay = '';
+            }, delay + 760);
+          };
+
+          const panelIO = new IntersectionObserver((entries) => {
+            entries.forEach((en) => {
+              if (!en.isIntersecting) return;
+              revealPanel(en.target);
+              panelIO.unobserve(en.target);
+            });
+          }, { rootMargin: '0px 0px -5% 0px', threshold: 0.04 });
+
+          panels.forEach((p) => panelIO.observe(p));
+        }
+
+        if (slidersEl && slidersEl.children.length > 0) {
+          requestAnimationFrame(releaseAndReveal);
+        } else if (slidersEl && 'MutationObserver' in window) {
+          const mo = new MutationObserver(() => {
+            if (slidersEl.children.length > 0) {
+              mo.disconnect();
+              requestAnimationFrame(releaseAndReveal);
+            }
+          });
+          mo.observe(slidersEl, { childList: true });
+          // Safety fallback so page never stays hidden on slow network
+          setTimeout(() => {
+            mo.disconnect();
+            releaseAndReveal();
+          }, 1600);
+        } else {
+          requestAnimationFrame(releaseAndReveal);
+        }
+      })();
+      /* === BOOT FLASH FIX JS END === */
 boot();
     })();
   </script>
