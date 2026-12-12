@@ -1,4 +1,4 @@
-name: Auto System Theme & Desktop Light OG Screenshot
+name: Migrate SEO, Sitemap & Google Verification to Vercel
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  theme-and-og:
+  migrate-to-vercel:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,265 +18,93 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Playwright Chromium for Desktop Light OG capture
-        run: |
-          python -m pip install --upgrade pip playwright
-          python -m playwright install --with-deps chromium
-
-      - name: Capture Desktop Light Mode OG Preview screenshot (1200x630)
+      - name: Update URLs to Vercel and add Google Search Console verification file
         shell: python
         run: |
+          import json
           import os
-          import threading
-          import time
-          from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-          from playwright.sync_api import sync_playwright
-
-          os.makedirs("assets", exist_ok=True)
-
-          class QuietHandler(SimpleHTTPRequestHandler):
-              def log_message(self, format, *args):
-                  pass
-
-          server = ThreadingHTTPServer(("127.0.0.1", 8765), QuietHandler)
-          thread = threading.Thread(target=server.serve_forever, daemon=True)
-          thread.start()
-
-          try:
-              with sync_playwright() as p:
-                  browser = p.chromium.launch()
-                  context = browser.new_context(
-                      viewport={"width": 1200, "height": 630},
-                      device_scale_factor=2,
-                      color_scheme="light",
-                  )
-                  page = context.new_page()
-                  page.add_init_script("try { localStorage.removeItem('flextype-prefs'); } catch {}")
-                  page.goto("http://127.0.0.1:8765/index.html", wait_until="networkidle", timeout=60000)
-
-                  # Ensure light theme is active and wait for sliders + fonts to finish rendering
-                  page.evaluate("""async () => {
-                    document.documentElement.setAttribute('data-theme', 'light');
-                    if (document.fonts && document.fonts.ready) {
-                      await document.fonts.ready;
-                    }
-                  }""")
-                  try:
-                      page.wait_for_function(
-                          "!document.documentElement.classList.contains('is-booting')",
-                          timeout=8000,
-                      )
-                  except Exception:
-                      pass
-
-                  # Let reveal animations settle before capturing
-                  time.sleep(1.2)
-                  page.screenshot(
-                      path="assets/og-preview.jpg",
-                      type="jpeg",
-                      quality=90,
-                      clip={"x": 0, "y": 0, "width": 1200, "height": 630},
-                  )
-                  browser.close()
-              print("Captured Desktop Light Mode OG preview -> assets/og-preview.jpg")
-          finally:
-              server.shutdown()
-
-      - name: Patch index.html with Auto Browser Theme Detection & Top-of-Head OG Tags
-        shell: python
-        run: |
-          import datetime
           import re
           import subprocess
           import sys
           import tempfile
 
-          SITE_URL = "https://anis-mondal.github.io/flextype-studio/"
-          VERSION_TAG = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")
-          OG_IMG_URL = f"{SITE_URL}assets/og-preview.jpg?v={VERSION_TAG}"
+          OLD_URL = "https://anis-mondal.github.io/flextype-studio/"
+          OLD_URL_NO_SLASH = "https://anis-mondal.github.io/flextype-studio"
+          NEW_URL = "https://flextype-studio.vercel.app/"
 
-          with open("index.html", "r", encoding="utf-8") as f:
-              html = f.read()
+          # 1. Create Google Search Console HTML verification file in repo root
+          with open("google32bed0ceda01c43f.html", "w", encoding="utf-8") as f:
+              f.write("google-site-verification: google32bed0ceda01c43f.html\n")
 
-          # 1. Remove older duplicate OG/Twitter image tags if present inside SEO block
-          html = re.sub(
-              r"\s*<!-- Open Graph / Social Link Preview -->.*?(?=\s*<!-- Structured Data for Google Search -->)",
-              "\n",
-              html,
-              flags=re.S,
+          # 2. Update index.html (canonical, OG, Twitter, JSON-LD, Share button URL)
+          if os.path.exists("index.html"):
+              with open("index.html", "r", encoding="utf-8") as f:
+                  html = f.read()
+
+              html = html.replace(OLD_URL, NEW_URL).replace(OLD_URL_NO_SLASH, NEW_URL.rstrip("/"))
+
+              # Verify inline JS syntax before saving
+              scripts = re.findall(
+                  r"<script(?![^>]*\bsrc=)(?![^>]*application/ld\+json)[^>]*>(.*?)</script>",
+                  html,
+                  re.S | re.I,
+              )
+              for idx, code in enumerate(scripts):
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                      tf.write(code)
+                      tmp_path = tf.name
+                  res = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      print(f"JS Syntax Error in script #{idx + 1}:\n{res.stderr}", file=sys.stderr)
+                      sys.exit(1)
+
+              with open("index.html", "w", encoding="utf-8") as f:
+                  f.write(html)
+
+          # 3. Update sitemap.xml
+          sitemap_xml = (
+              '<?xml version="1.0" encoding="UTF-8"?>\n'
+              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+              "  <url>\n"
+              f"    <loc>{NEW_URL}</loc>\n"
+              "    <changefreq>weekly</changefreq>\n"
+              "    <priority>1.0</priority>\n"
+              "  </url>\n"
+              "</urlset>\n"
           )
+          with open("sitemap.xml", "w", encoding="utf-8") as f:
+              f.write(sitemap_xml)
 
-          # 2. Inject Universal Social Media OG Preview block right after <title>...</title> (top of <head>)
-          OG_S = "<!-- === TOP OG PREVIEW START === -->"
-          OG_E = "<!-- === TOP OG PREVIEW END === -->"
+          # 4. Update robots.txt
+          with open("robots.txt", "w", encoding="utf-8") as f:
+              f.write(f"User-agent: *\nAllow: /\n\nSitemap: {NEW_URL}sitemap.xml\n")
 
-          og_block = (
-              OG_S + "\n"
-              '  <link rel="image_src" href="' + OG_IMG_URL + '">\n'
-              '  <meta itemprop="name" content="FlexType Studio — Variable Font Customizer">\n'
-              '  <meta itemprop="description" content="Customize Google Sans Flex, Roboto Flex, and 25+ variable fonts live and export valid static TTF or OTF files directly in your browser.">\n'
-              '  <meta itemprop="image" content="' + OG_IMG_URL + '">\n'
-              '  <meta property="og:type" content="website">\n'
-              '  <meta property="og:locale" content="en_US">\n'
-              '  <meta property="og:site_name" content="FlexType Studio">\n'
-              '  <meta property="og:url" content="' + SITE_URL + '">\n'
-              '  <meta property="og:title" content="FlexType Studio — Variable Font Customizer">\n'
-              '  <meta property="og:description" content="Customize Google Sans Flex, Roboto Flex, and 25+ variable fonts live and export valid static TTF or OTF files directly in your browser.">\n'
-              '  <meta property="og:image" content="' + OG_IMG_URL + '">\n'
-              '  <meta property="og:image:url" content="' + OG_IMG_URL + '">\n'
-              '  <meta property="og:image:secure_url" content="' + OG_IMG_URL + '">\n'
-              '  <meta property="og:image:type" content="image/jpeg">\n'
-              '  <meta property="og:image:width" content="1200">\n'
-              '  <meta property="og:image:height" content="630">\n'
-              '  <meta property="og:image:alt" content="FlexType Studio — Desktop Light Mode Preview">\n'
-              '  <meta name="twitter:card" content="summary_large_image">\n'
-              '  <meta name="twitter:title" content="FlexType Studio — Variable Font Customizer">\n'
-              '  <meta name="twitter:description" content="Customize variable fonts live and export static TTF &amp; OTF files directly in your browser.">\n'
-              '  <meta name="twitter:image" content="' + OG_IMG_URL + '">\n'
-              '  <meta name="twitter:image:src" content="' + OG_IMG_URL + '">\n'
-              '  <meta name="twitter:image:alt" content="FlexType Studio — Desktop Light Mode Preview">\n'
-              "  " + OG_E
-          )
+          # 5. Update site.webmanifest start_url for Vercel root domain
+          if os.path.exists("site.webmanifest"):
+              with open("site.webmanifest", "r", encoding="utf-8") as f:
+                  manifest = json.load(f)
+              manifest["start_url"] = "/"
+              with open("site.webmanifest", "w", encoding="utf-8") as f:
+                  json.dump(manifest, f, indent=2)
 
-          og_pat = re.compile(re.escape(OG_S) + r".*?" + re.escape(OG_E), re.S)
-          if og_pat.search(html):
-              html = og_pat.sub(lambda _: og_block, html, count=1)
-          else:
-              title_m = re.search(r"</title>", html, re.I)
-              if not title_m:
-                  print("Could not find </title> tag in index.html", file=sys.stderr)
-                  sys.exit(1)
-              pos = title_m.end()
-              html = html[:pos] + "\n  " + og_block + html[pos:]
+          # 6. Update README.md launch button link to Vercel
+          if os.path.exists("README.md"):
+              with open("README.md", "r", encoding="utf-8") as f:
+                  readme = f.read()
+              readme = readme.replace(OLD_URL, NEW_URL).replace(OLD_URL_NO_SLASH, NEW_URL.rstrip("/"))
+              with open("README.md", "w", encoding="utf-8") as f:
+                  f.write(readme)
 
-          # 3. Default HTML attribute to light and let first-paint script set exact browser theme immediately
-          html = re.sub(r'<html\s+lang="en"\s+data-theme="dark"', '<html lang="en" data-theme="light"', html, count=1)
+          print("Successfully updated all SEO files to Vercel and created google32bed0ceda01c43f.html.")
 
-          head_theme_s = "/* === AUTO SYSTEM THEME HEAD START === */"
-          head_theme_e = "/* === AUTO SYSTEM THEME HEAD END === */"
-          head_theme_js = (
-              head_theme_s + "\n"
-              "              (() => {\n"
-              "                try {\n"
-              "                  const saved = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');\n"
-              "                  const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');\n"
-              "                  const sys = (mq && mq.matches) ? 'dark' : 'light';\n"
-              "                  const manual = (saved.themeManual === true && (saved.theme === 'dark' || saved.theme === 'light'));\n"
-              "                  const active = manual ? saved.theme : sys;\n"
-              "                  document.documentElement.setAttribute('data-theme', active);\n"
-              "                  const mt = document.getElementById('meta-theme');\n"
-              "                  if (mt) mt.content = active === 'dark' ? '#110d11' : '#fff7fa';\n"
-              "                } catch {}\n"
-              "              })();\n"
-              "              " + head_theme_e
-          )
-
-          ht_pat = re.compile(re.escape(head_theme_s) + r".*?" + re.escape(head_theme_e), re.S)
-          if ht_pat.search(html):
-              html = ht_pat.sub(lambda _: head_theme_js, html, count=1)
-          else:
-              anchor_head = "document.documentElement.classList.add('has-js'"
-              idx_h = html.find(anchor_head)
-              if idx_h != -1:
-                  line_end = html.find("\n", idx_h)
-                  html = html[:line_end + 1] + "              " + head_theme_js + "\n" + html[line_end + 1:]
-
-          # 4. Sync runtime theme logic so first visit never locks system theme into localStorage
-          rt_s = "/* === AUTO SYSTEM THEME RUNTIME START === */"
-          rt_e = "/* === AUTO SYSTEM THEME RUNTIME END === */"
-          rt_js = r'''/* === AUTO SYSTEM THEME RUNTIME START === */
-                (() => {
-                  const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
-                  if (!mq) return;
-
-                  // Mark manual override only when user explicitly clicks the theme toggle
-                  const tBtn = document.getElementById('theme-btn');
-                  if (tBtn) {
-                    tBtn.addEventListener('click', () => {
-                      setTimeout(() => {
-                        try {
-                          const p = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
-                          p.themeManual = true;
-                          p.theme = document.documentElement.getAttribute('data-theme') || 'light';
-                          localStorage.setItem('flextype-prefs', JSON.stringify(p));
-                        } catch {}
-                      }, 0);
-                    });
-                  }
-
-                  // On initial page load, if user never manually toggled theme, align with browser preference
-                  try {
-                    const p = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
-                    if (p.themeManual !== true) {
-                      const sys = mq.matches ? 'dark' : 'light';
-                      document.documentElement.setAttribute('data-theme', sys);
-                      const mt = document.getElementById('meta-theme');
-                      if (mt) mt.content = sys === 'dark' ? '#110d11' : '#fff7fa';
-                      if (typeof renderSunMoon === 'function') {
-                        tmP = sys === 'dark' ? 0 : 1;
-                        tmTarget = tmP;
-                        renderSunMoon(tmP, 0, 1);
-                      }
-                      document.dispatchEvent(new CustomEvent('site:theme', { detail: { dark: sys === 'dark' } }));
-                    }
-                  } catch {}
-
-                  // Follow live OS/browser theme changes unless user manually overrode it
-                  const onSystemThemeChange = (e) => {
-                    try {
-                      const p = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
-                      if (p.themeManual === true) return;
-                    } catch {}
-                    const sys = e.matches ? 'dark' : 'light';
-                    document.documentElement.classList.add('theme-anim');
-                    document.documentElement.setAttribute('data-theme', sys);
-                    const mt = document.getElementById('meta-theme');
-                    if (mt) mt.content = sys === 'dark' ? '#110d11' : '#fff7fa';
-                    if (typeof renderSunMoon === 'function') {
-                      tmP = sys === 'dark' ? 0 : 1;
-                      tmTarget = tmP;
-                      renderSunMoon(tmP, 0, 1);
-                    }
-                    document.dispatchEvent(new CustomEvent('site:theme', { detail: { dark: sys === 'dark' } }));
-                    setTimeout(() => document.documentElement.classList.remove('theme-anim'), 330);
-                  };
-                  if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onSystemThemeChange);
-                  else if (typeof mq.addListener === 'function') mq.addListener(onSystemThemeChange);
-                })();
-                /* === AUTO SYSTEM THEME RUNTIME END === */'''
-
-          rt_pat = re.compile(re.escape(rt_s) + r".*?" + re.escape(rt_e), re.S)
-          if rt_pat.search(html):
-              html = rt_pat.sub(lambda _: rt_js, html, count=1)
-          else:
-              if "boot();" not in html:
-                  print("Anchor boot(); not found in index.html", file=sys.stderr)
-                  sys.exit(1)
-              html = html.replace("boot();", rt_js + "\n                boot();", 1)
-
-          # 5. Syntax-check every inline <script> block with Node.js before saving
-          scripts = re.findall(r"<script(?![^>]*\bsrc=)(?![^>]*application/ld\+json)[^>]*>(.*?)</script>", html, re.S | re.I)
-          for idx, code in enumerate(scripts):
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(code)
-                  tmp_path = tf.name
-              res = subprocess.run(["node", "--check", tmp_path], capture_output=True, text=True)
-              if res.returncode != 0:
-                  print(f"JS Syntax Error in script #{idx + 1}:\n{res.stderr}", file=sys.stderr)
-                  sys.exit(1)
-
-          with open("index.html", "w", encoding="utf-8") as f:
-              f.write(html)
-          print(f"Verified {len(scripts)} script blocks and updated index.html with OG image {OG_IMG_URL}.")
-
-      - name: Commit OG preview screenshot and updated index.html
+      - name: Commit Vercel SEO updates and verification file
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html assets/og-preview.jpg
+          git add google32bed0ceda01c43f.html index.html sitemap.xml robots.txt site.webmanifest README.md
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "feat: auto-detect browser dark/light theme and generate desktop light OG preview"
+            git commit -m "chore: migrate SEO, sitemap, OG URLs to Vercel and add Google Search Console verification"
             git push
           fi
