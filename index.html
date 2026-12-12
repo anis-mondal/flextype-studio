@@ -675,6 +675,58 @@
     .fv-legal[hidden] { display: none; }
     .fv-legal strong { color: var(--ink); display: block; margin-bottom: 4px; }
     /* === FLEXTYPE EXTRA CSS END === */
+/* === FLEXTYPE POLISH CSS START === */
+    .style-actions-row {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 10px !important;
+    }
+    .style-actions-row .btn {
+      width: 100%;
+    }
+    .download-grid {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 10px !important;
+    }
+    .download-grid .btn {
+      width: 100%;
+    }
+    .download-grid .btn[hidden] {
+      display: none !important;
+    }
+    .upload-pill.is-drag-over {
+      background: var(--pri-c) !important;
+      color: var(--on-pri-c) !important;
+      transform: scale(1.03);
+    }
+    /* Clean borderless Font Viewer box: pure white in light mode, pure black in dark mode */
+    .fv-dropzone {
+      border: 0 !important;
+      background: #ffffff !important;
+      border-radius: 26px !important;
+    }
+    html[data-theme="dark"] .fv-dropzone {
+      background: #000000 !important;
+    }
+    .fv-dropzone.is-over {
+      border: 0 !important;
+      background: var(--sec-c) !important;
+    }
+    /* Compact rounded Material You Import Style dialog */
+    dialog#paste-dlg {
+      max-width: min(90vw, 380px);
+    }
+    dialog#paste-dlg .dlg-inner {
+      border-radius: 30px;
+      padding: 20px;
+      gap: 12px;
+    }
+    dialog#paste-dlg .paste-area {
+      min-height: 82px;
+      border-radius: 20px;
+    }
+    /* === FLEXTYPE POLISH CSS END === */
 </style>
 </head>
 <body>
@@ -753,7 +805,11 @@
           <svg class="svg-ic"><use href="#ic-copy"/></svg>
           <span>Copy Style</span>
         </button>
-        <button class="btn btn-tonal" id="reset-btn" type="button">Reset Font Defaults</button>
+        <button class="btn btn-tonal" id="import-style-btn" type="button">
+          <svg class="svg-ic"><use href="#ic-paste"/></svg>
+          <span>Import Style</span>
+        </button>
+        <button class="btn btn-ter" id="reset-btn" type="button">Reset Font Defaults</button>
       </div>
       <!-- === STYLE ACTION ROW END === -->
     </section>
@@ -895,10 +951,10 @@
       <button class="dlg-close" type="button" data-close aria-label="Close">
         <svg class="svg-ic"><use href="#ic-close"/></svg>
       </button>
-      <h3 id="paste-dlg-h">Paste Font Style</h3>
-      <p class="muted">Paste a copied FlexType style code below to automatically select the font and restore all sliders.</p>
-      <textarea class="paste-area" id="paste-style-text" placeholder="FLEXTYPE_STYLE|..."></textarea>
-      <button class="btn btn-fill btn-block" id="apply-pasted-style" type="button">Apply Style</button>
+      <h3 id="paste-dlg-h">Import Style</h3>
+      <p class="muted">Paste or enter your FlexType style code below.</p>
+      <textarea class="paste-area" id="paste-style-text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="FLEXTYPE_STYLE|..."></textarea>
+      <button class="btn btn-fill btn-block" id="apply-pasted-style" type="button">Import Style</button>
     </div>
   </dialog>
 
@@ -2554,6 +2610,205 @@
         });
       })();
       /* === FLEXTYPE EXTRA JS END === */
+/* === FLEXTYPE POLISH JS START === */
+      (() => {
+        /* A. Drag & Drop directly onto Import Font (.ttf / .otf) button & top font bar */
+        const localInput = document.getElementById('local-font-input');
+        const uploadBtn = localInput ? localInput.closest('.upload-pill') : null;
+        const fontBar = document.getElementById('font-bar-card');
+
+        function extractDroppedFile(dt) {
+          if (!dt) return null;
+          if (dt.files && dt.files.length) return dt.files[0];
+          if (dt.items && dt.items.length) {
+            for (const item of dt.items) {
+              if (item.kind === 'file') {
+                const f = item.getAsFile();
+                if (f) return f;
+              }
+            }
+          }
+          return null;
+        }
+
+        function feedFileToImporter(file) {
+          if (!file || !localInput) return;
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            localInput.files = dt.files;
+            localInput.dispatchEvent(new Event('change', { bubbles: true }));
+          } catch {
+            showWarning('Drop Failed', 'Could not read dropped file. Please tap "Import Font (.ttf / .otf)".');
+          }
+        }
+
+        // Prevent browser from navigating away when dropping a font file
+        ['dragover', 'drop'].forEach(ev => {
+          window.addEventListener(ev, (e) => {
+            if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+              e.preventDefault();
+            }
+          });
+        });
+
+        [uploadBtn, fontBar].filter(Boolean).forEach((zone) => {
+          zone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            if (uploadBtn) uploadBtn.classList.add('is-drag-over');
+          });
+          zone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+            if (uploadBtn) uploadBtn.classList.add('is-drag-over');
+          });
+          zone.addEventListener('dragleave', (e) => {
+            if (!zone.contains(e.relatedTarget) && uploadBtn) {
+              uploadBtn.classList.remove('is-drag-over');
+            }
+          });
+          zone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (uploadBtn) uploadBtn.classList.remove('is-drag-over');
+            const file = extractDroppedFile(e.dataTransfer);
+            if (file) feedFileToImporter(file);
+          });
+        });
+
+        /* B. Import Style button below Copy Style + Auto-Keyboard Popup + Back Button Close */
+        const importStyleBtn = document.getElementById('import-style-btn');
+        const pasteDlg = document.getElementById('paste-dlg');
+        const pasteText = document.getElementById('paste-style-text');
+        const applyPasteBtn = document.getElementById('apply-pasted-style');
+        let pushedHistory = false;
+
+        function openImportPopupWithKeyboard(prefill = '') {
+          if (!pasteDlg || !pasteText) return;
+          pasteText.value = prefill;
+          if (!pasteDlg.open) {
+            pasteDlg.showModal();
+            try {
+              history.pushState({ flexImportStyleModal: true }, '');
+              pushedHistory = true;
+            } catch {}
+          }
+          // Focus synchronously + next frame so mobile virtual keyboard opens reliably
+          pasteText.focus();
+          requestAnimationFrame(() => {
+            pasteText.focus();
+            pasteText.click();
+          });
+        }
+
+        function closeImportPopup(fromPopstate = false) {
+          if (pasteDlg && pasteDlg.open) pasteDlg.close();
+          if (!fromPopstate && pushedHistory) {
+            pushedHistory = false;
+            try { history.back(); } catch {}
+          } else if (fromPopstate) {
+            pushedHistory = false;
+          }
+        }
+
+        window.addEventListener('popstate', () => {
+          if (pasteDlg && pasteDlg.open) closeImportPopup(true);
+        });
+
+        if (pasteDlg) {
+          const closeBtn = pasteDlg.querySelector('[data-close]');
+          if (closeBtn) {
+            closeBtn.addEventListener('click', (e) => {
+              e.stopImmediatePropagation();
+              closeImportPopup(false);
+            }, true);
+          }
+          pasteDlg.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            closeImportPopup(false);
+          });
+          pasteDlg.addEventListener('click', (e) => {
+            if (e.target === pasteDlg) {
+              e.stopImmediatePropagation();
+              closeImportPopup(false);
+            }
+          }, true);
+        }
+
+        function parseStyleQuick(raw) {
+          const txt = String(raw || '').trim();
+          if (!txt) return null;
+          const jsonStr = txt.startsWith('FLEXTYPE_STYLE|') ? txt.slice('FLEXTYPE_STYLE|'.length) : txt;
+          try {
+            const obj = JSON.parse(jsonStr);
+            if (!obj || typeof obj !== 'object' || !obj.axes) return null;
+            return obj;
+          } catch {
+            return null;
+          }
+        }
+
+        if (importStyleBtn) {
+          importStyleBtn.addEventListener('click', async () => {
+            let clip = '';
+            try {
+              if (navigator.clipboard && navigator.clipboard.readText) {
+                clip = await navigator.clipboard.readText();
+              }
+            } catch {}
+
+            const parsed = parseStyleQuick(clip);
+            if (parsed && pasteText && applyPasteBtn) {
+              pasteText.value = clip.trim();
+              applyPasteBtn.click();
+              return;
+            }
+
+            if (clip && clip.trim()) {
+              showWarning(
+                'Invalid Clipboard Text',
+                'Clipboard contains non-style text. Paste or enter your FlexType style code in the box.'
+              );
+            } else {
+              showWarning(
+                'No Style Found in Clipboard',
+                'Paste or type your copied FlexType style code below.'
+              );
+            }
+            openImportPopupWithKeyboard('');
+          });
+        }
+
+        /* C. Dynamically show "Download Custom OTF" below "Download Custom TTF" only when OTF export is possible */
+        const otfBtn = document.getElementById('download-instanced-otf');
+        const activeBadge = document.getElementById('active-font-badge');
+
+        async function syncDynamicOtfButton() {
+          if (!otfBtn) return;
+          try {
+            const bytes = await fetchSourceBytes();
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const numTables = dv.getUint16(4, false);
+            const tags = new Set();
+            for (let i = 0; i < numTables; i++) {
+              const rec = 12 + i * 16;
+              tags.add(String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3)));
+            }
+            const canBuildOtf = tags.has('fvar') && (tags.has('glyf') || tags.has('CFF ') || tags.has('CFF2'));
+            otfBtn.hidden = !canBuildOtf;
+          } catch {
+            otfBtn.hidden = true;
+          }
+        }
+
+        if (activeBadge) {
+          new MutationObserver(() => syncDynamicOtfButton()).observe(activeBadge, {
+            childList: true, characterData: true, subtree: true
+          });
+        }
+        setTimeout(syncDynamicOtfButton, 400);
+      })();
+      /* === FLEXTYPE POLISH JS END === */
 boot();
     })();
   </script>
