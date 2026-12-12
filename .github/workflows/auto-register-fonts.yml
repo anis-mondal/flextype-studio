@@ -123,15 +123,14 @@ jobs:
                   n += 1
               return slug
 
-          # Load existing data/fonts.json without altering any existing entry
+          # Load existing data/fonts.json without modifying any existing font entry
           with open(DATA_PATH, "r", encoding="utf-8") as f:
               raw_data = json.load(f)
 
           if isinstance(raw_data, list):
               fonts_list = raw_data
-              wrapper_key = None
           elif isinstance(raw_data, dict):
-              wrapper_key = "fonts" if "fonts" in raw_data and isinstance(raw_data["fonts"], list) else next(
+              wrapper_key = "fonts" if isinstance(raw_data.get("fonts"), list) else next(
                   (k for k, v in raw_data.items() if isinstance(v, list)), None
               )
               if not wrapper_key:
@@ -140,14 +139,28 @@ jobs:
           else:
               raise RuntimeError("Unexpected JSON root format in data/fonts.json")
 
-          # Inspect exact schema keys from the first existing entry so new items match 100%
-          sample_font = fonts_list[0] if fonts_list else {}
-          sample_axis = (sample_font.get("axes") or [{}])[0] if isinstance(sample_font, dict) else {}
+          # Auto-detect whether `axes` is a dict ({tag: {...}}) or a list ([{...}])
+          sample_font = next((x for x in fonts_list if isinstance(x, dict)), {})
+          raw_axes = sample_font.get("axes")
+          axes_is_dict = isinstance(raw_axes, dict)
 
-          axis_label_key = "label" if "label" in sample_axis else ("name" if "name" in sample_axis else "label")
-          axis_default_key = "default" if "default" in sample_axis else ("def" if "def" in sample_axis else "default")
-          has_step_key = "step" in sample_axis or not sample_axis
-          has_unit_key = "unit" in sample_axis or not sample_axis
+          if axes_is_dict:
+              sample_axis = next((v for v in raw_axes.values() if isinstance(v, dict)), {})
+          elif isinstance(raw_axes, list) and raw_axes and isinstance(raw_axes[0], dict):
+              sample_axis = raw_axes[0]
+          else:
+              sample_axis = {}
+
+          min_key = "min" if "min" in sample_axis else ("minValue" if "minValue" in sample_axis else "min")
+          max_key = "max" if "max" in sample_axis else ("maxValue" if "maxValue" in sample_axis else "max")
+          def_key = (
+              "default" if "default" in sample_axis
+              else ("def" if "def" in sample_axis else ("defaultValue" if "defaultValue" in sample_axis else "default"))
+          )
+          label_key = "label" if "label" in sample_axis else ("name" if "name" in sample_axis else None)
+          include_tag_in_val = (not axes_is_dict) or ("tag" in sample_axis)
+          include_step = ("step" in sample_axis) or (not sample_axis)
+          include_unit = ("unit" in sample_axis) or (not sample_axis)
 
           existing_files = set()
           existing_ids = set()
@@ -186,10 +199,12 @@ jobs:
 
               font_name = extract_font_name(tt, fname)
               font_id = make_slug(font_name, existing_ids)
-              axes_out = []
+              axes_out = {} if axes_is_dict else []
+              tags_seen = []
 
               for ax in tt["fvar"].axes:
                   tag = ax.axisTag
+                  tags_seen.append(tag)
                   min_v = clean_num(ax.minValue)
                   max_v = clean_num(ax.maxValue)
                   def_v = clean_num(ax.defaultValue)
@@ -199,18 +214,25 @@ jobs:
                       rec_name = get_name_record(tt, ax.axisNameID) if getattr(ax, "axisNameID", None) else None
                       axis_name = f"{rec_name} ({tag})" if rec_name else f"Axis ({tag})"
 
-                  ax_obj = {
-                      "tag": tag,
-                      axis_label_key: axis_name,
-                      "min": min_v,
-                      "max": max_v,
-                      axis_default_key: def_v,
-                  }
-                  if has_step_key:
+                  ax_obj = {}
+                  if include_tag_in_val:
+                      ax_obj["tag"] = tag
+                  if label_key:
+                      ax_obj[label_key] = axis_name
+                  elif not sample_axis:
+                      ax_obj["label"] = axis_name
+                  ax_obj[min_key] = min_v
+                  ax_obj[max_key] = max_v
+                  ax_obj[def_key] = def_v
+                  if include_step:
                       ax_obj["step"] = smart_step(min_v, max_v, tag)
-                  if has_unit_key:
+                  if include_unit:
                       ax_obj["unit"] = AXIS_UNITS.get(tag, "")
-                  axes_out.append(ax_obj)
+
+                  if axes_is_dict:
+                      axes_out[tag] = ax_obj
+                  else:
+                      axes_out.append(ax_obj)
 
               tt.close()
 
@@ -221,7 +243,8 @@ jobs:
                   "file": norm_rel,
                   "axes": axes_out,
               }
-              # Preserve optional metadata fields if existing schema uses them
+              if "axisOrder" in sample_font:
+                  new_entry["axisOrder"] = tags_seen
               if "source" in sample_font:
                   new_entry["source"] = "Uploaded"
               if "license" in sample_font:
@@ -231,7 +254,7 @@ jobs:
               existing_files.add(norm_rel)
               existing_ids.add(font_id)
               added_count += 1
-              print(f"Registered new variable font: {font_name} ({norm_rel}) -> {[a['tag'] for a in axes_out]}")
+              print(f"Registered new variable font: {font_name} ({norm_rel}) -> {tags_seen}")
 
           if added_count > 0:
               with open(DATA_PATH, "w", encoding="utf-8") as f:
