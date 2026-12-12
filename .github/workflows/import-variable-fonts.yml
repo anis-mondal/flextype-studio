@@ -1,4 +1,4 @@
-name: Polish Desktop Button Layouts & Icons
+name: Match Mobile Font Picker & Import Pill Size
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  polish-buttons:
+  patch-mobile-pills:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Update button layouts, labels, and icons in index.html
+      - name: Patch mobile font-bar-card pill sizing in index.html
         shell: python
         run: |
           import re
@@ -27,126 +27,39 @@ jobs:
           with open("index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          def upsert(src, start_m, end_m, block, anchor):
-              pattern = re.compile(re.escape(start_m) + r".*?" + re.escape(end_m), re.S)
-              if pattern.search(src):
-                  return pattern.sub(lambda _: block, src, count=1)
-              if anchor not in src:
-                  print(f"Anchor not found: {anchor}", file=sys.stderr)
-                  sys.exit(1)
-              return src.replace(anchor, block + "\n" + anchor, 1)
+          START_M = "/* === MOBILE FONT BAR PILL MATCH CSS START === */"
+          END_M = "/* === MOBILE FONT BAR PILL MATCH CSS END === */"
 
-          # 1. Add Reset SVG icon
-          reset_svg = r'''<!-- === RESET ICON START === -->
-                <symbol id="ic-reset" viewBox="0 0 24 24"><path d="M12 5V2.8c0-.7-.85-1.05-1.35-.55L6.7 6.2a.78.78 0 0 0 0 1.1l3.95 3.95c.5.5 1.35.15 1.35-.55V8.5a5.5 5.5 0 1 1-5.44 6.27 1.1 1.1 0 1 0-2.18.3A7.7 7.7 0 1 0 12 5Z"/></symbol>
-                <!-- === RESET ICON END === -->'''
-
-          # 2. Desktop side-by-side grid layouts + hide download icons in Export section (mobile & desktop)
-          layout_css = r'''/* === DESKTOP LAYOUT & BUTTON POLISH CSS START === */
-              .download-grid .btn .svg-ic {
-                display: none !important;
-              }
-              .comm-box {
-                display: grid !important;
-                grid-template-columns: 1fr !important;
-                gap: 10px !important;
-              }
-              @media (min-width: 720px) {
-                .comm-box {
-                  grid-template-columns: 1fr 1fr !important;
-                }
-                .style-actions-row {
-                  display: grid !important;
-                  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-                  gap: 10px !important;
-                }
-                .style-actions-row .btn {
-                  padding-inline: 14px !important;
-                }
-                .download-grid {
-                  display: flex !important;
-                  flex-direction: row !important;
+          mobile_css = r'''/* === MOBILE FONT BAR PILL MATCH CSS START === */
+              @media (max-width: 719px) {
+                .font-bar-card {
+                  flex-direction: column !important;
+                  align-items: stretch !important;
                   flex-wrap: nowrap !important;
-                  gap: 10px !important;
                 }
-                .download-grid .btn {
-                  flex: 1 1 0 !important;
-                  width: auto !important;
-                  min-width: 0 !important;
-                  padding-inline: 14px !important;
+                .font-bar-card > .font-picker-btn,
+                .font-bar-card > .upload-pill {
+                  width: 100% !important;
+                  flex: none !important;
+                  min-height: 52px !important;
+                  box-sizing: border-box !important;
                 }
               }
-              /* === DESKTOP LAYOUT & BUTTON POLISH CSS END === */'''
+              /* === MOBILE FONT BAR PILL MATCH CSS END === */'''
 
-          # 3. Update Style Action Row to include Reset icon before Reset Font Defaults
-          style_row_html = r'''<!-- === STYLE ACTION ROW START === -->
-                <div class="style-actions-row">
-                  <button class="btn btn-fill" id="copy-style-btn" type="button">
-                    <svg class="svg-ic"><use href="#ic-copy"/></svg>
-                    <span>Copy Style</span>
-                  </button>
-                  <button class="btn btn-tonal" id="import-style-btn" type="button">
-                    <svg class="svg-ic"><use href="#ic-paste"/></svg>
-                    <span>Import Style</span>
-                  </button>
-                  <button class="btn btn-ter" id="reset-btn" type="button">
-                    <svg class="svg-ic"><use href="#ic-reset"/></svg>
-                    <span>Reset Font Defaults</span>
-                  </button>
-                </div>
-                <!-- === STYLE ACTION ROW END === -->'''
-
-          # 4. Update Community Card with "Star Repo on GitHub" and flat 4-button 2x2 grid
-          comm_html = r'''<!-- === COMMUNITY CARD HTML START === -->
-              <!-- Expressive Support, Star, Share & Portfolio Card -->
-              <section class="community-card fx-reveal fx-pop" id="community-card" data-ambient="pink:tri3" aria-label="Support and Share FlexType Studio">
-                <div class="comm-head">
-                  <span class="m3-ico tone-pink" data-shape="star10">
-                    <svg class="blob-svg"></svg>
-                    <svg class="svg-ic"><use href="#ic-star"/></svg>
-                  </span>
-                  <div>
-                    <h2>Enjoying FlexType Studio?</h2>
-                    <p class="comm-desc">If you like this website, give the repository a star on GitHub, share it with your friends, or check out my other projects.</p>
-                  </div>
-                </div>
-
-                <div class="comm-box">
-                  <a class="btn btn-fill" href="https://github.com/anis-mondal/flextype-studio" target="_blank" rel="noopener">
-                    <svg class="svg-ic"><use href="#ic-star"/></svg>
-                    <span>Star Repo on GitHub</span>
-                  </a>
-                  <button class="btn btn-tonal" id="share-site-btn" type="button">
-                    <svg class="svg-ic"><use href="#ic-share"/></svg>
-                    <span>Share Website</span>
-                  </button>
-                  <a class="btn btn-tonal" href="https://github.com/anis-mondal" target="_blank" rel="noopener">
-                    <svg class="svg-ic"><use href="#ic-gh"/></svg>
-                    <span>GitHub Profile</span>
-                  </a>
-                  <a class="btn btn-ter" href="https://anis-mondal.vercel.app/" target="_blank" rel="noopener">
-                    <svg class="svg-ic"><use href="#ic-globe"/></svg>
-                    <span>Visit My Portfolio</span>
-                  </a>
-                </div>
-              </section>
-              <!-- === COMMUNITY CARD HTML END === -->'''
-
-          html = upsert(html, "<!-- === RESET ICON START === -->", "<!-- === RESET ICON END === -->", reset_svg, "</defs>")
-          html = upsert(html, "/* === DESKTOP LAYOUT & BUTTON POLISH CSS START === */", "/* === DESKTOP LAYOUT & BUTTON POLISH CSS END === */", layout_css, "</style>")
-          html = upsert(html, "<!-- === STYLE ACTION ROW START === -->", "<!-- === STYLE ACTION ROW END === -->", style_row_html, "<!-- === STYLE ACTION ROW START === -->")
-          html = upsert(html, "<!-- === COMMUNITY CARD HTML START === -->", "<!-- === COMMUNITY CARD HTML END === -->", comm_html, "<!-- === COMMUNITY CARD HTML START === -->")
-
-          # 5. Also cleanly remove download SVG tags from the export buttons inside .download-grid
-          def strip_download_icons(match):
-              block = match.group(0)
-              return re.sub(r'\s*<svg class="svg-ic"><use href="#ic-download"/></svg>\s*', '\n                    ', block)
-
-          html = re.sub(r'<div class="download-grid">.*?</div>', strip_download_icons, html, count=1, flags=re.S)
+          pattern = re.compile(re.escape(START_M) + r".*?" + re.escape(END_M), re.S)
+          if pattern.search(html):
+              html = pattern.sub(lambda _: mobile_css, html, count=1)
+          else:
+              anchor = "</style>"
+              if anchor not in html:
+                  print("Anchor </style> not found in index.html", file=sys.stderr)
+                  sys.exit(1)
+              html = html.replace(anchor, mobile_css + "\n" + anchor, 1)
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print("Successfully updated desktop button layouts, Reset icon, Star Repo label, and removed export download icons.")
+          print("Successfully matched mobile font picker and import pill sizes.")
 
       - name: Commit updated index.html
         run: |
@@ -156,6 +69,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "style: shorten Star Repo label, add Reset icon, remove export icons, and align desktop button grids"
+            git commit -m "style: match Google Sans Flex and Import Font pill sizes on mobile"
             git push
           fi
