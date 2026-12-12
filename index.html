@@ -1625,7 +1625,6 @@
         baseSize = DEFAULT_BASE_SIZE;
       }
 
-      /* === FONT SWITCHING FIX START === */
       const fontAliasMap = new Map();
       const googleFallbackLinks = new Set();
 
@@ -1672,12 +1671,11 @@
             const res = await fetch(fileUrl, { cache: 'force-cache' });
             if (res.ok) {
               const buf = await res.arrayBuffer();
-              const descriptors = {
+              const face = new FontFace(alias, buf, {
                 weight: '1 1000',
                 stretch: '25% 200%',
                 style: 'oblique -20deg 20deg'
-              };
-              const face = new FontFace(alias, buf, descriptors);
+              });
               await face.load();
               document.fonts.add(face);
               loaded = true;
@@ -1694,8 +1692,6 @@
 
         loadedFonts.add(fontObj.id);
         try { await document.fonts.ready; } catch {}
-      }
-      /* === FONT SWITCHING FIX END === */ catch {}
       }
 
       function paintM3Slider(wrap, input) {
