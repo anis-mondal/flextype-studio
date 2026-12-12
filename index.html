@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="bn" data-theme="light" data-accent="purple">
+<html lang="en" data-theme="dark" data-accent="purple">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>FlexType Studio — Variable Font Lab</title>
+  <title>FlexType Studio — Variable Font Customizer</title>
+  <meta name="description" content="Customize and export real variable TTF fonts with Material You Expressive controls.">
   <meta name="color-scheme" content="light dark" id="meta-scheme">
-  <meta name="theme-color" content="#fff7fa" id="meta-theme">
+  <meta name="theme-color" content="#110d11" id="meta-theme">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link id="dynamic-font-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap">
+
   <script>
     document.documentElement.classList.add('has-js');
     try {
@@ -21,6 +23,7 @@
       }
     } catch {}
   </script>
+
   <style>
     :root {
       color-scheme: light;
@@ -43,10 +46,11 @@
       --on-ter-c: #693843;
 
       --font-main: "Google Sans Flex", system-ui, -apple-system, sans-serif;
-      --f-size: 16px;
+      --f-size: 14.5px;
       --f-preview-size: 38px;
-      --f-fvs: "wght" 450, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 24;
+      --f-fvs: "wght" 450, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 18;
       --f-head-fvs: "wght" 700, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 72;
+      --f-btn-fvs: "wght" 660, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 24;
     }
 
     [data-accent="blue"] {
@@ -115,7 +119,7 @@
       scroll-behavior: smooth;
       -webkit-text-size-adjust: 100%;
     }
-    body, button, input, select, textarea, label, pre, code {
+    body, button, input, select, textarea, label, option {
       font-family: var(--font-main);
       font-synthesis: none;
       font-variation-settings: var(--f-fvs);
@@ -125,12 +129,15 @@
       letter-spacing: -0.02em;
       font-variation-settings: var(--f-head-fvs);
     }
+    .btn {
+      font-variation-settings: var(--f-btn-fvs);
+    }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.6;
-      padding-bottom: 48px;
+      padding-bottom: 56px;
     }
     html.theme-anim, html.theme-anim * {
       transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease !important;
@@ -145,20 +152,20 @@
       overflow: visible; pointer-events: none;
     }
 
-    /* Scroll-driven morphing ambient background */
+    /* Scroll-Driven Morphing Ambient Background */
     .ambient-canvas {
       position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
       contain: layout style paint;
     }
     .ambient-canvas > div { position: absolute; }
-    .ambient-canvas svg { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.48; fill: var(--pri-c); }
+    .ambient-canvas svg { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.42; fill: var(--pri-c); }
     .ambient-canvas g { transform-origin: 0 0; }
     .amb-a { width: clamp(320px, 50vw, 720px); right: calc(clamp(320px, 50vw, 720px) * -0.34); top: 6vh; }
     .amb-b { width: clamp(220px, 30vw, 420px); left: calc(clamp(220px, 30vw, 420px) * -0.36); bottom: -6vh; }
 
-    .container { max-width: 1080px; margin: 0 auto; padding-inline: 20px; }
+    .container { max-width: 960px; margin: 0 auto; padding-inline: 20px; }
 
-    /* Floating topbar */
+    /* Floating Material You Expressive Top Bar */
     .topbar { position: sticky; top: 0; z-index: 40; padding: 12px 0; }
     .pill-bar {
       display: flex; align-items: center; gap: 8px;
@@ -168,21 +175,16 @@
     }
     .brand {
       margin-right: auto;
-      padding-left: 8px;
-      font-size: 1.15rem;
+      padding-left: 10px;
+      font-size: 1.18rem;
       white-space: nowrap;
     }
 
-    .ic-btn, .btn, .font-pill, .dlg-close {
+    .ic-btn, .btn, .dlg-close, .upload-pill {
       border: 0; cursor: pointer;
       border-radius: 28px;
       user-select: none; -webkit-user-select: none;
       touch-action: manipulation;
-      transition:
-        border-radius 0.28s cubic-bezier(0.2, 0.9, 0.25, 1),
-        transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
-        background-color 0.2s ease,
-        color 0.2s ease;
     }
     .ic-btn {
       display: inline-grid; place-items: center;
@@ -190,118 +192,200 @@
       background: transparent; color: var(--ink); flex: none;
     }
     @media (hover: hover) and (pointer: fine) {
-      .ic-btn:hover { background: var(--sec-c); border-radius: 20px; }
-      .btn:hover, .font-pill:hover { border-radius: 20px; }
-    }
-    .ic-btn:active, .btn:active, .font-pill:active, .dlg-close:active {
-      border-radius: 14px !important;
-      transform: scale(0.95);
+      .ic-btn:hover { background: var(--sec-c); }
     }
     .ic-btn .svg-ic { width: 24px; height: 24px; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      min-height: 52px; padding: 12px 22px; font-size: 1rem; text-decoration: none;
+      min-height: 54px; padding: 12px 24px; font-size: 1.04rem; text-decoration: none;
     }
     .btn-fill { background: var(--pri); color: var(--on-pri); }
     .btn-tonal { background: var(--sec-c); color: var(--on-sec-c); }
     .btn-ter { background: var(--ter-c); color: var(--on-ter-c); }
+    .btn-block { width: 100%; }
 
+    /* Top Font Selector Pill Bar */
+    .font-bar-card {
+      background: var(--surf);
+      border-radius: 32px;
+      padding: 14px 16px;
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .font-select-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      display: flex;
+      align-items: center;
+    }
+    .font-select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--surf-high);
+      color: var(--ink);
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 44px 14px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      outline: none;
+    }
+    .font-select:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px; }
+    .select-chev {
+      position: absolute;
+      right: 16px;
+      pointer-events: none;
+      color: var(--ink-muted);
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+    .upload-pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--sec-c); color: var(--on-sec-c);
+      min-height: 48px; padding: 10px 20px; font-size: 0.96rem;
+      white-space: nowrap;
+    }
+
+    /* Main Panels */
     .panel {
       background: var(--surf);
       border-radius: 34px;
-      padding: 26px;
-      margin-top: 20px;
+      padding: 24px;
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
     .panel-head {
       display: flex; flex-wrap: wrap;
       align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 18px;
+      gap: 10px;
     }
-    h1 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.12; }
+    h1 { font-size: clamp(1.55rem, 3vw, 2.1rem); line-height: 1.15; }
     h2 { font-size: 1.25rem; }
-    .muted { color: var(--ink-muted); font-size: 0.94rem; margin: 6px 0 0; }
+    .muted { color: var(--ink-muted); font-size: 0.94rem; margin: 2px 0 0; }
 
-    .font-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-    .font-pill {
-      padding: 10px 18px;
-      background: var(--surf-high); color: var(--ink);
-      font-size: 0.94rem; display: inline-flex; align-items: center; gap: 6px;
-    }
-    .font-pill[aria-pressed="true"] {
-      background: var(--pri); color: var(--on-pri);
-    }
-
-    .sliders-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    /* Exact Material 3 Expressive Sliders with Gap Around Thumb */
+    .sliders-stack {
+      display: flex;
+      flex-direction: column;
       gap: 12px;
     }
     .ctl-row {
-      display: flex; flex-direction: column; gap: 10px;
-      background: var(--surf-high); padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--surf-high);
+      padding: 16px 18px;
       border-radius: 24px;
     }
     .ctl-label {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.88rem; gap: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.96rem;
+      gap: 10px;
     }
     .ctl-label b {
-      background: var(--pri-c); color: var(--on-pri-c);
-      padding: 2px 10px; border-radius: 999px;
-      font-size: 0.8rem; font-variant-numeric: tabular-nums;
+      background: var(--pri-c);
+      color: var(--on-pri-c);
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
     }
-    .m3-slider { position: relative; height: 28px; display: flex; align-items: center; }
+    .m3-slider {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
     .m3-track-active {
-      position: absolute; left: 0; height: 14px; border-radius: 999px;
-      background: var(--pri); pointer-events: none;
+      position: absolute;
+      left: 0;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--pri);
+      pointer-events: none;
     }
     .m3-track-inactive {
-      position: absolute; right: 0; height: 14px; border-radius: 999px;
-      background: var(--surf-highest); pointer-events: none;
+      position: absolute;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--surf-highest);
+      pointer-events: none;
     }
     .m3-thumb {
-      position: absolute; top: 50%; width: 5px; height: 26px; border-radius: 999px;
-      background: var(--pri); transform: translate(-50%, -50%);
+      position: absolute;
+      top: 50%;
+      width: 5px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--pri);
+      transform: translate(-50%, -50%);
       pointer-events: none;
       transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .m3-slider.is-dragging .m3-thumb { transform: translate(-50%, -50%) scaleX(1.35) scaleY(1.08); }
+    .m3-slider.is-dragging .m3-thumb {
+      transform: translate(-50%, -50%) scaleX(1.35) scaleY(1.08);
+    }
     .m3-slider input[type="range"] {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      margin: 0; opacity: 0; cursor: pointer; z-index: 3; touch-action: pan-y;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 3;
+      touch-action: pan-y;
     }
 
+    /* Live Preview */
     .chip {
-      display: inline-block; padding: 4px 12px; border-radius: 999px;
-      font-size: 0.8rem; background: var(--pri-c); color: var(--on-pri-c);
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      background: var(--pri-c);
+      color: var(--on-pri-c);
     }
     .preview-box {
       background: var(--bg);
       border-radius: 26px;
-      padding: 28px 24px;
-      min-height: 180px;
+      padding: 26px 22px;
+      min-height: 165px;
       outline: none;
       font-size: var(--f-preview-size);
-      line-height: 1.25;
+      line-height: 1.24;
       word-break: break-word;
     }
     .preview-sub {
-      margin: 14px 0 0;
+      margin: 0;
       color: var(--ink-muted);
-      font-size: 1.02rem;
+      font-size: 1rem;
     }
-    .download-row {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px;
+
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
     }
     .status-line {
-      margin: 10px 0 0;
-      font-size: 0.86rem;
+      margin: 0;
+      font-size: 0.88rem;
       color: var(--ink-muted);
       min-height: 1.3em;
     }
 
-    /* Theme Picker Dialog (copied from reference dialog & swatch styling) */
+    /* Theme Picker Dialog */
     dialog.m3-dialog {
       border: 0; padding: 0; background: transparent;
       max-width: min(92vw, 420px); width: 100%; color: var(--ink);
@@ -350,6 +434,7 @@
       <symbol id="ic-palette" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.23-1.15-.63-1.6a1.5 1.5 0 0 1 1.13-2.4H17a5 5 0 0 0 5-5C22 5.58 17.52 2 12 2ZM6.5 11.5A1.5 1.5 0 1 1 8 10a1.5 1.5 0 0 1-1.5 1.5Zm3-4A1.5 1.5 0 1 1 11 6a1.5 1.5 0 0 1-1.5 1.5Zm5 0A1.5 1.5 0 1 1 16 6a1.5 1.5 0 0 1-1.5 1.5Zm3 4A1.5 1.5 0 1 1 19 10a1.5 1.5 0 0 1-1.5 1.5Z"/></symbol>
       <symbol id="ic-close" viewBox="0 0 24 24"><path d="M18.3 5.71a1.1 1.1 0 0 0-1.56 0L12 10.45 7.26 5.71a1.1 1.1 0 0 0-1.56 1.56L10.45 12l-4.74 4.74a1.1 1.1 0 1 0 1.56 1.56L12 13.55l4.74 4.74a1.1 1.1 0 0 0 1.56-1.56L13.55 12l4.74-4.74a1.1 1.1 0 0 0 0-1.55Z"/></symbol>
       <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.59l2.3-2.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 1.4-1.42l2.3 2.3V4a1 1 0 0 1 1-1ZM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></symbol>
+      <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M12 16a1 1 0 0 1-1-1V6.41L8.7 8.7a1 1 0 1 1-1.4-1.42l4-4a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1-1.4 1.42L13 6.41V15a1 1 0 0 1-1 1ZM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></symbol>
     </defs>
   </svg>
 
@@ -373,49 +458,69 @@
   </header>
 
   <main class="container">
+    <!-- Top Pill Font Selector Bar -->
+    <section class="font-bar-card fx-reveal is-in" aria-label="Font Selector">
+      <div class="font-select-wrap">
+        <select class="font-select" id="font-select" aria-label="Choose Variable Font"></select>
+        <svg class="select-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.3 8.8a1.1 1.1 0 0 1 1.56 0L12 12.94l4.14-4.14a1.1 1.1 0 1 1 1.56 1.56l-4.92 4.92a1.1 1.1 0 0 1-1.56 0L6.3 10.36a1.1 1.1 0 0 1 0-1.56Z"/></svg>
+      </div>
+      <label class="upload-pill">
+        <svg class="svg-ic"><use href="#ic-upload"/></svg>
+        <span>Import Font (.ttf)</span>
+        <input id="local-font-input" type="file" accept=".ttf,.otf,.woff2" hidden>
+      </label>
+    </section>
+
+    <!-- Typography & Variable Axis Sliders Panel -->
     <section class="panel fx-reveal is-in">
       <div class="panel-head">
         <div>
-          <h1>ভেরিয়েবল ফন্ট কাস্টমাইজার</h1>
-          <p class="muted">যেকোনো ফন্ট ও স্লাইডার বদলালেই পুরো ওয়েবসাইটের সব লেখা সাথে সাথে সেই ফন্টে পরিবর্তিত হবে।</p>
+          <h1>Typography &amp; Style</h1>
+          <p class="muted">Adjust any slider to customize the font live across the entire website.</p>
         </div>
-        <button class="btn btn-tonal" id="reset-btn" type="button">রিসেট করুন</button>
-      </div>
-
-      <div class="font-pills" id="font-pills"></div>
-      <div class="sliders-grid" id="sliders-grid"></div>
-    </section>
-
-    <section class="panel fx-reveal">
-      <div class="panel-head">
-        <h2>লাইভ প্রিভিউ</h2>
         <span class="chip" id="active-font-badge">Google Sans Flex</span>
       </div>
+
+      <div class="sliders-stack" id="sliders-stack"></div>
+
+      <button class="btn btn-tonal btn-block" id="reset-btn" type="button">Reset Font Defaults</button>
+    </section>
+
+    <!-- Live Preview & Valid TTF Export Panel -->
+    <section class="panel fx-reveal">
+      <div class="panel-head">
+        <h2>Live Preview</h2>
+        <span class="muted">Click inside to type custom text</span>
+      </div>
       <div class="preview-box" id="preview-box" contenteditable="true" spellcheck="false">
-        Expressive Rounded Typography 0123456789 — Smooth curves &amp; dynamic weight.
+        Expressive Variable Typography 0123456789 — Smooth curves &amp; dynamic weight.
       </div>
       <p class="preview-sub">
         The quick brown fox jumps over the lazy dog. Aa Bb Cc Gg Qq Rr &amp; @ #
       </p>
 
-      <div class="download-row">
+      <div class="download-grid">
         <button class="btn btn-fill" id="download-instanced-ttf" type="button">
           <svg class="svg-ic"><use href="#ic-download"/></svg>
-          কাস্টমাইজড TTF ফন্ট ডাউনলোড
+          <span>Download Custom TTF</span>
         </button>
-        <button class="btn btn-tonal" id="download-variable-ttf" type="button">মূল ভেরিয়েবল TTF ডাউনলোড</button>
-        <button class="btn btn-ter" id="download-css" type="button">CSS ডাউনলোড</button>
+        <button class="btn btn-tonal" id="download-variable-ttf" type="button">
+          <svg class="svg-ic"><use href="#ic-download"/></svg>
+          <span>Original Variable TTF</span>
+        </button>
+        <button class="btn btn-ter" id="download-css" type="button">Download CSS</button>
       </div>
-      <p class="status-line" id="export-status"></p>
+      <p class="status-line" id="export-status" aria-live="polite"></p>
     </section>
   </main>
 
+  <!-- Accent Theme Picker Dialog -->
   <dialog class="m3-dialog" id="theme-dlg" aria-labelledby="theme-dlg-h">
     <div class="dlg-inner">
       <button class="dlg-close" type="button" data-close aria-label="Close">
         <svg class="svg-ic"><use href="#ic-close"/></svg>
       </button>
-      <h3 id="theme-dlg-h">অ্যাকসেন্ট থিম নির্বাচন করুন</h3>
+      <h3 id="theme-dlg-h">Accent Theme</h3>
       <div class="swatch-list">
         <button class="swatch-btn is-active" data-pick-accent="purple" style="background:#78527c" aria-label="Purple"></button>
         <button class="swatch-btn" data-pick-accent="blue" style="background:#3f5c96" aria-label="Blue"></button>
@@ -430,103 +535,278 @@
   <script>
     (() => {
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const AXIS_LABELS = {
-        wght: 'Weight (পুরুত্ব)',
-        wdth: 'Width (প্রস্থ)',
-        opsz: 'Optical Size (অপটিক্যাল সাইজ)',
-        GRAD: 'Grade (গ্রেড)',
-        slnt: 'Slant (হেলানো ভাব)',
-        ROND: 'Roundness (গোলাকার ভাব)',
-        CASL: 'Casual (ক্যাজুয়াল)',
-        CRSV: 'Cursive (কার্সিভ)',
-        MONO: 'Monospace (মনোস্পেস)',
-        SOFT: 'Softness (নমনীয়তা)',
-        WONK: 'Wonky (স্টাইল)'
+
+      /* 1. Sub-Stepped Material 3 Expressive Spring Physics (Copied from reference) */
+      const PILL_SEL = '.btn, .upload-pill';
+      const CIRCLE_SEL = '.ic-btn, .dlg-close';
+      const SPRING_SEL = `${PILL_SEL}, ${CIRCLE_SEL}`;
+      const springMap = new WeakMap();
+
+      function getSpring(el) {
+        let st = springMap.get(el);
+        if (!st) {
+          const isCircle = el.matches(CIRCLE_SEL);
+          const restR = Math.max(18, Math.round((el.offsetHeight || (isCircle ? 44 : 54)) / 2));
+          st = {
+            isCircle, restR,
+            r: restR, vr: 0, targetR: restR,
+            sx: 1, vsx: 0, targetSx: 1,
+            sy: 1, vsy: 0, targetSy: 1,
+            raf: 0, last: 0, holdTimer: 0, pressedAt: 0,
+            hovered: false, pressed: false
+          };
+          springMap.set(el, st);
+        }
+        return st;
+      }
+
+      function runSpring(el, st) {
+        if (reduceMotion) {
+          st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
+          el.style.borderRadius = `${st.r.toFixed(2)}px`;
+          el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
+          return;
+        }
+        if (st.raf) return;
+        st.last = performance.now();
+        const step = (now) => {
+          let frameDt = Math.min(0.036, Math.max(0.002, (now - st.last) / 1000));
+          st.last = now;
+          const kR = st.pressed ? 210 : 155, dR = st.pressed ? 16.5 : 13.5;
+          const kS = st.pressed ? 245 : 185, dS = st.pressed ? 16.5 : 11.2;
+          while (frameDt > 0) {
+            const dt = Math.min(0.004, frameDt);
+            frameDt -= dt;
+            st.vr += ((st.targetR - st.r) * kR - st.vr * dR) * dt;
+            st.r += st.vr * dt;
+            st.vsx += ((st.targetSx - st.sx) * kS - st.vsx * dS) * dt;
+            st.sx += st.vsx * dt;
+            st.vsy += ((st.targetSy - st.sy) * kS - st.vsy * dS) * dt;
+            st.sy += st.vsy * dt;
+          }
+          el.style.borderRadius = `${Math.max(8, Math.min(st.restR + 2, st.r)).toFixed(2)}px`;
+          el.style.transform = `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
+          if (
+            Math.abs(st.targetR - st.r) < 0.05 && Math.abs(st.vr) < 0.25 &&
+            Math.abs(st.targetSx - st.sx) < 0.0005 && Math.abs(st.targetSy - st.sy) < 0.0005
+          ) {
+            st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
+            st.vr = st.vsx = st.vsy = 0;
+            el.style.borderRadius = `${st.r.toFixed(2)}px`;
+            el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
+            st.raf = 0;
+          } else {
+            st.raf = requestAnimationFrame(step);
+          }
+        };
+        st.raf = requestAnimationFrame(step);
+      }
+
+      function syncSpringTarget(el) {
+        const st = getSpring(el);
+        if (st.pressed) {
+          st.targetR = st.isCircle ? 11 : 12;
+          st.targetSx = st.isCircle ? 0.91 : 0.965;
+          st.targetSy = st.isCircle ? 0.91 : 0.935;
+        } else if (st.hovered) {
+          st.targetR = st.isCircle ? 16 : 20;
+          st.targetSx = 1.012; st.targetSy = 1.012;
+        } else {
+          st.targetR = st.restR;
+          st.targetSx = 1; st.targetSy = 1;
+        }
+        runSpring(el, st);
+      }
+
+      let activeSpringEl = null;
+      function releaseActive(immediate = false) {
+        if (!activeSpringEl) return;
+        const el = activeSpringEl;
+        activeSpringEl = null;
+        const st = getSpring(el);
+        const minHold = immediate ? 0 : Math.max(0, 140 - (performance.now() - st.pressedAt));
+        clearTimeout(st.holdTimer);
+        const finish = () => {
+          st.pressed = false;
+          if (!reduceMotion) { st.vsx += 0.24; st.vsy += 0.28; }
+          syncSpringTarget(el);
+        };
+        if (minHold > 0) st.holdTimer = setTimeout(finish, minHold);
+        else finish();
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        const el = e.target.closest?.(SPRING_SEL);
+        if (!el) return;
+        releaseActive(true);
+        activeSpringEl = el;
+        const st = getSpring(el);
+        st.pressed = true;
+        st.pressedAt = performance.now();
+        syncSpringTarget(el);
+      }, { passive: true });
+      document.addEventListener('pointerover', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const el = e.target.closest?.(SPRING_SEL);
+        if (!el) return;
+        const st = getSpring(el);
+        if (!st.hovered) { st.hovered = true; syncSpringTarget(el); }
+      });
+      document.addEventListener('pointerout', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const el = e.target.closest?.(SPRING_SEL);
+        if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+        const st = getSpring(el);
+        if (st.hovered) { st.hovered = false; syncSpringTarget(el); }
+      });
+      ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => releaseActive(false), { passive: true }));
+
+      /* 2. Axis Labels, Ordering & Units */
+      const AXIS_INFO = {
+        ROND: { label: 'Font Roundness (ROND)', unit: '%' },
+        wght: { label: 'Thickness (Weight)', unit: '' },
+        wdth: { label: 'Width (Stretch)', unit: '%' },
+        slnt: { label: 'Slant (Tilt)', unit: '°' },
+        opsz: { label: 'Optical Size (opsz)', unit: '' },
+        GRAD: { label: 'Grade (GRAD)', unit: '' },
+        CASL: { label: 'Casual (CASL)', unit: '' },
+        CRSV: { label: 'Cursive (CRSV)', unit: '' },
+        MONO: { label: 'Monospace (MONO)', unit: '' },
+        SOFT: { label: 'Softness (SOFT)', unit: '' },
+        WONK: { label: 'Wonky (WONK)', unit: '' }
       };
+      const AXIS_ORDER = ['ROND', 'wght', 'wdth', 'slnt', 'opsz', 'GRAD', 'CASL', 'CRSV', 'MONO', 'SOFT', 'WONK'];
 
       let FONTS = [
         {
           id: 'google-sans-flex',
           name: 'Google Sans Flex',
-          family: '"Google Sans Flex", system-ui, sans-serif',
+          family: '"Google Sans Flex", system-ui, -apple-system, sans-serif',
           file: 'assets/fonts/google-sans-flex.ttf',
-          cssUrl: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap',
           axes: {
-            wght: { min: 1, max: 1000, step: 1, default: 450 },
             ROND: { min: 0, max: 100, step: 1, default: 100 },
+            wght: { min: 1, max: 1000, step: 1, default: 450 },
             wdth: { min: 25, max: 151, step: 1, default: 100 },
-            opsz: { min: 6, max: 144, step: 1, default: 24 },
-            GRAD: { min: 0, max: 100, step: 1, default: 0 },
-            slnt: { min: -10, max: 0, step: 0.5, default: 0 }
+            slnt: { min: -10, max: 0, step: 0.5, default: 0 },
+            opsz: { min: 6, max: 144, step: 1, default: 18 },
+            GRAD: { min: 0, max: 100, step: 1, default: 0 }
           }
         }
       ];
 
       let currentFont = FONTS[0];
-      let previewSize = 38;
+      let baseSize = 14.5;
       let values = {};
-      const loadedFontFaces = new Set();
+      const loadedFonts = new Set();
+      const sliderUpdaters = [];
 
-      const pillsEl = document.getElementById('font-pills');
-      const gridEl = document.getElementById('sliders-grid');
+      const selectEl = document.getElementById('font-select');
+      const stackEl = document.getElementById('sliders-stack');
       const badgeEl = document.getElementById('active-font-badge');
-      const fontLink = document.getElementById('dynamic-font-link');
       const statusEl = document.getElementById('export-status');
+
+      function parseFvarFromBuffer(buf) {
+        try {
+          const dv = new DataView(buf);
+          const numTables = dv.getUint16(4, false);
+          for (let i = 0; i < numTables; i++) {
+            const rec = 12 + i * 16;
+            const tag = String.fromCharCode(
+              dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3)
+            );
+            if (tag === 'fvar') {
+              const off = dv.getUint32(rec + 8, false);
+              const axesOff = dv.getUint16(off + 4, false);
+              const axisCount = dv.getUint16(off + 8, false);
+              const axisSize = dv.getUint16(off + 10, false);
+              const axes = {};
+              for (let a = 0; a < axisCount; a++) {
+                const p = off + axesOff + a * axisSize;
+                const aTag = String.fromCharCode(
+                  dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3)
+                );
+                const min = +(dv.getInt32(p + 4, false) / 65536).toFixed(3);
+                const def = +(dv.getInt32(p + 8, false) / 65536).toFixed(3);
+                const max = +(dv.getInt32(p + 12, false) / 65536).toFixed(3);
+                const span = max - min;
+                const step = span <= 2 ? 0.05 : (aTag === 'slnt' ? 0.5 : 1);
+                axes[aTag] = { min, max, default: def, step };
+              }
+              return axes;
+            }
+          }
+        } catch {}
+        return null;
+      }
 
       function resetValues() {
         values = {};
         for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
-          values[tag] = cfg.default ?? cfg.def ?? cfg.min;
+          values[tag] = cfg.default ?? cfg.min;
         }
-        previewSize = 38;
+        baseSize = 14.5;
       }
 
       async function ensureFontLoaded(fontObj) {
-        if (fontObj.cssUrl) {
-          fontLink.href = fontObj.cssUrl;
-        }
-        if (fontObj.file && !loadedFontFaces.has(fontObj.id)) {
-          try {
-            const face = new FontFace(fontObj.name, `url(${fontObj.file})`);
-            await face.load();
-            document.fonts.add(face);
-            loadedFontFaces.add(fontObj.id);
-          } catch {}
-        }
+        if (!fontObj.file || loadedFonts.has(fontObj.id)) return;
+        try {
+          const face = new FontFace(fontObj.name, `url(${fontObj.file})`);
+          await face.load();
+          document.fonts.add(face);
+          loadedFonts.add(fontObj.id);
+        } catch {}
       }
 
-      function paintTrack(wrap, input) {
+      /* Exact M3 Expressive Gap Track Painter (matches reference screenshots) */
+      function paintM3Slider(wrap, input) {
         const min = Number(input.min), max = Number(input.max), val = Number(input.value);
-        const pct = ((val - min) / Math.max(0.0001, max - min)) * 100;
-        wrap.querySelector('.m3-track-active').style.width = `${pct}%`;
-        wrap.querySelector('.m3-track-inactive').style.width = `${Math.max(0, 100 - pct)}%`;
-        wrap.querySelector('.m3-thumb').style.left = `${pct}%`;
+        const pct = (val - min) / Math.max(0.0001, max - min);
+        const w = wrap.clientWidth || 280;
+        const pad = 3;
+        const cx = pad + pct * (w - pad * 2);
+        const gap = 9;
+
+        const actEl = wrap.querySelector('.m3-track-active');
+        const inactEl = wrap.querySelector('.m3-track-inactive');
+        const thumbEl = wrap.querySelector('.m3-thumb');
+
+        const actW = Math.max(0, cx - gap);
+        actEl.style.width = `${actW.toFixed(1)}px`;
+        actEl.style.opacity = actW >= 6 ? '1' : '0';
+
+        const inactLeft = cx + gap;
+        const inactW = Math.max(0, w - inactLeft);
+        inactEl.style.left = `${inactLeft.toFixed(1)}px`;
+        inactEl.style.width = `${inactW.toFixed(1)}px`;
+        inactEl.style.opacity = inactW >= 6 ? '1' : '0';
+
+        thumbEl.style.left = `${cx.toFixed(1)}px`;
       }
 
-      function applyTypographyToWholeSite() {
+      function applyTypographyGlobally() {
         const entries = Object.entries(values);
         const fvs = entries.map(([k, v]) => `"${k}" ${v}`).join(', ');
         const headFvs = entries.map(([k, v]) => {
-          if (k === 'wght') {
-            const maxW = currentFont.axes.wght?.max ?? 900;
-            return `"wght" ${Math.min(maxW, Number(v) + 220)}`;
-          }
-          if (k === 'opsz') {
-            const maxO = currentFont.axes.opsz?.max ?? 72;
-            return `"opsz" ${Math.min(maxO, Math.max(Number(v), 48))}`;
-          }
+          if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 240)}`;
+          if (k === 'opsz') return `"opsz" ${Math.min(currentFont.axes.opsz?.max ?? 72, Math.max(Number(v), 48))}`;
+          return `"${k}" ${v}`;
+        }).join(', ');
+        const btnFvs = entries.map(([k, v]) => {
+          if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 190)}`;
           return `"${k}" ${v}`;
         }).join(', ');
 
-        const rootStyle = document.documentElement.style;
-        rootStyle.setProperty('--font-main', currentFont.family);
-        rootStyle.setProperty('--f-preview-size', `${previewSize}px`);
-        rootStyle.setProperty('--f-fvs', fvs || 'normal');
-        rootStyle.setProperty('--f-head-fvs', headFvs || fvs || 'normal');
+        const rs = document.documentElement.style;
+        rs.setProperty('--font-main', currentFont.family);
+        rs.setProperty('--f-size', `${baseSize}px`);
+        rs.setProperty('--f-preview-size', `${Math.round(baseSize * 2.5)}px`);
+        rs.setProperty('--f-fvs', fvs || 'normal');
+        rs.setProperty('--f-head-fvs', headFvs || fvs || 'normal');
+        rs.setProperty('--f-btn-fvs', btnFvs || fvs || 'normal');
         badgeEl.textContent = currentFont.name;
       }
 
-      function makeSliderCard(label, tag, min, max, step, val, unit, onChange) {
+      function createSliderRow(label, min, max, step, val, unit, onChange) {
         const row = document.createElement('div');
         row.className = 'ctl-row';
         row.innerHTML = `
@@ -538,92 +818,112 @@
             <span class="m3-track-active"></span>
             <span class="m3-track-inactive"></span>
             <span class="m3-thumb"></span>
-            <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${tag}">
+            <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label}">
           </div>`;
         const wrap = row.querySelector('.m3-slider');
         const input = row.querySelector('input');
         const out = row.querySelector('b');
-        paintTrack(wrap, input);
+
+        const update = () => paintM3Slider(wrap, input);
+        sliderUpdaters.push(update);
+
         input.addEventListener('pointerdown', () => wrap.classList.add('is-dragging'), { passive: true });
         ['pointerup', 'pointercancel', 'blur'].forEach(ev =>
           input.addEventListener(ev, () => wrap.classList.remove('is-dragging'), { passive: true })
         );
         input.addEventListener('input', () => {
           out.textContent = `${input.value}${unit}`;
-          paintTrack(wrap, input);
+          update();
           onChange(Number(input.value));
-          applyTypographyToWholeSite();
+          applyTypographyGlobally();
         });
         return row;
       }
 
-      function renderPills() {
-        pillsEl.innerHTML = '';
-        FONTS.forEach((f) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'font-pill';
-          b.textContent = f.name;
-          b.setAttribute('aria-pressed', f.id === currentFont.id ? 'true' : 'false');
-          b.addEventListener('click', async () => {
-            currentFont = f;
-            await ensureFontLoaded(f);
-            resetValues();
-            renderPills();
-            renderSliders();
-          });
-          pillsEl.appendChild(b);
-        });
-
-        const uploadLbl = document.createElement('label');
-        uploadLbl.className = 'font-pill';
-        uploadLbl.innerHTML = '+ নিজের ফন্ট যোগ করুন<input id="local-font-input" type="file" accept=".ttf,.otf,.woff2" hidden>';
-        uploadLbl.querySelector('input').addEventListener('change', async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const cleanName = file.name.replace(/\.(ttf|otf|woff2)$/i, '');
-          const blobUrl = URL.createObjectURL(file);
-          const face = new FontFace(cleanName, `url(${blobUrl})`);
-          await face.load();
-          document.fonts.add(face);
-          const custom = {
-            id: cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            name: cleanName,
-            family: `"${cleanName}", system-ui, sans-serif`,
-            file: blobUrl,
-            cssUrl: '',
-            axes: {
-              wght: { min: 100, max: 1000, step: 1, default: 450 },
-              ROND: { min: 0, max: 100, step: 1, default: 100 },
-              wdth: { min: 25, max: 151, step: 1, default: 100 },
-              opsz: { min: 6, max: 144, step: 1, default: 24 },
-              GRAD: { min: -200, max: 150, step: 1, default: 0 },
-              slnt: { min: -15, max: 0, step: 0.5, default: 0 }
-            }
-          };
-          FONTS.push(custom);
-          currentFont = custom;
-          resetValues();
-          renderPills();
-          renderSliders();
-        });
-        pillsEl.appendChild(uploadLbl);
+      function renderFontSelect() {
+        selectEl.innerHTML = FONTS.map(f =>
+          `<option value="${f.id}" ${f.id === currentFont.id ? 'selected' : ''}>${f.name}</option>`
+        ).join('');
       }
 
       function renderSliders() {
-        gridEl.innerHTML = '';
-        gridEl.appendChild(
-          makeSliderCard('Preview Size (প্রিভিউ আকার)', 'size', 18, 76, 1, previewSize, 'px', (v) => { previewSize = v; })
-        );
-        for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
-          const label = `${AXIS_LABELS[tag] || tag} (${tag})`;
-          gridEl.appendChild(
-            makeSliderCard(label, tag, cfg.min, cfg.max, cfg.step, values[tag], '', (v) => { values[tag] = v; })
+        stackEl.innerHTML = '';
+        sliderUpdaters.length = 0;
+
+        const axisKeys = Object.keys(currentFont.axes || {}).sort((a, b) => {
+          const ia = AXIS_ORDER.indexOf(a), ib = AXIS_ORDER.indexOf(b);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+
+        // Put ROND first if available, then Font Size / Height, then remaining axes (matches screenshot)
+        let sizeInserted = false;
+        const insertSize = () => {
+          if (sizeInserted) return;
+          sizeInserted = true;
+          stackEl.appendChild(
+            createSliderRow('Font Size / Height', 11, 22, 0.5, baseSize, 'px', (v) => { baseSize = v; })
           );
-        }
-        applyTypographyToWholeSite();
+        };
+
+        if (!axisKeys.includes('ROND')) insertSize();
+
+        axisKeys.forEach((tag) => {
+          const cfg = currentFont.axes[tag];
+          const meta = AXIS_INFO[tag] || { label: `Axis (${tag})`, unit: '' };
+          stackEl.appendChild(
+            createSliderRow(meta.label, cfg.min, cfg.max, cfg.step, values[tag], meta.unit, (v) => { values[tag] = v; })
+          );
+          if (tag === 'ROND') insertSize();
+        });
+
+        applyTypographyGlobally();
+        requestAnimationFrame(() => sliderUpdaters.forEach(fn => fn()));
       }
 
+      window.addEventListener('resize', () => sliderUpdaters.forEach(fn => fn()), { passive: true });
+
+      selectEl.addEventListener('change', async () => {
+        const chosen = FONTS.find(f => f.id === selectEl.value);
+        if (!chosen) return;
+        currentFont = chosen;
+        await ensureFontLoaded(currentFont);
+        resetValues();
+        renderSliders();
+      });
+
+      document.getElementById('local-font-input').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const cleanName = file.name.replace(/\.(ttf|otf|woff2)$/i, '');
+        const buf = await file.arrayBuffer();
+        const blobUrl = URL.createObjectURL(new Blob([buf], { type: file.type || 'font/ttf' }));
+        const face = new FontFace(cleanName, `url(${blobUrl})`);
+        await face.load();
+        document.fonts.add(face);
+
+        const detectedAxes = parseFvarFromBuffer(buf) || {
+          wght: { min: 100, max: 1000, step: 1, default: 450 }
+        };
+        const customFont = {
+          id: `local-${Date.now()}`,
+          name: `${cleanName} (Imported)`,
+          family: `"${cleanName}", system-ui, sans-serif`,
+          file: blobUrl,
+          axes: detectedAxes
+        };
+        FONTS.push(customFont);
+        currentFont = customFont;
+        resetValues();
+        renderFontSelect();
+        renderSliders();
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        resetValues();
+        renderSliders();
+      });
+
+      /* 3. Genuine Browser-Side Variable Font Instancing via Pyodide + fontTools */
       function triggerDownload(filename, blobOrText, mime) {
         const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type: mime });
         const url = URL.createObjectURL(blob);
@@ -636,33 +936,28 @@
         URL.revokeObjectURL(url);
       }
 
-      async function fetchSourceFontBytes() {
-        if (currentFont.file) {
-          const res = await fetch(currentFont.file);
-          if (res.ok) return new Uint8Array(await res.arrayBuffer());
+      async function fetchSourceBytes() {
+        const res = await fetch(currentFont.file);
+        if (!res.ok) throw new Error(`Font file not found (${res.status}). Run the import workflow first.`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        // Verify SFNT header (0x00010000 for TrueType or "OTTO" for CFF)
+        const sig = (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
+        if (sig !== 0x00010000 && sig !== 0x4F54544F && sig !== 0x74727565) {
+          throw new Error('Source file is not a valid TTF/OTF binary.');
         }
-        if (currentFont.cssUrl) {
-          const cssText = await (await fetch(currentFont.cssUrl)).text();
-          const m = cssText.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(?:ttf|woff2))\)/);
-          if (m) {
-            const res = await fetch(m[1]);
-            if (res.ok) return new Uint8Array(await res.arrayBuffer());
-          }
-        }
-        throw new Error('ফন্ট সোর্স পাওয়া যায়নি।');
+        return bytes;
       }
 
-      /* Pyodide + fontTools instancer so customized TTF downloads directly in browser */
-      let pyodideReadyPromise = null;
-      function getPyodideWithFontTools() {
-        if (!pyodideReadyPromise) {
-          pyodideReadyPromise = (async () => {
-            statusEl.textContent = 'fontTools ইঞ্জিন লোড হচ্ছে (প্রথমবার কয়েক সেকেন্ড লাগবে)...';
+      let pyodidePromise = null;
+      function loadFontToolsEngine() {
+        if (!pyodidePromise) {
+          pyodidePromise = (async () => {
+            statusEl.textContent = 'Loading fontTools engine (first time takes a few seconds)...';
             await new Promise((resolve, reject) => {
               const s = document.createElement('script');
               s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
               s.onload = resolve;
-              s.onerror = reject;
+              s.onerror = () => reject(new Error('Failed to load Pyodide runtime.'));
               document.head.appendChild(s);
             });
             const py = await window.loadPyodide();
@@ -674,64 +969,75 @@
             return py;
           })();
         }
-        return pyodideReadyPromise;
+        return pyodidePromise;
       }
 
       document.getElementById('download-instanced-ttf').addEventListener('click', async () => {
         try {
-          const srcBytes = await fetchSourceFontBytes();
-          const py = await getPyodideWithFontTools();
-          statusEl.textContent = 'আপনার স্লাইডার মান অনুযায়ী কাস্টম TTF তৈরি হচ্ছে...';
-          py.FS.writeFile('/input.ttf', srcBytes);
+          const srcBytes = await fetchSourceBytes();
+          const py = await loadFontToolsEngine();
+          statusEl.textContent = 'Generating valid customized TTF font...';
+          py.FS.writeFile('/in.ttf', srcBytes);
           py.globals.set('AXES_JSON', JSON.stringify(values));
+          py.globals.set('FONT_LABEL', currentFont.name.replace(/\s*\(Imported\)$/, ''));
+
           await py.runPythonAsync(`
             import json
             from fontTools.ttLib import TTFont
-            from fontTools.varLib.instancer import instantiateVariableFont
+            from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
 
             axes_req = json.loads(AXES_JSON)
-            font = TTFont("/input.ttf")
+            font = TTFont("/in.ttf")
+
             if "fvar" in font:
-                valid_tags = {a.axisTag: (a.minValue, a.maxValue) for a in font["fvar"].axes}
                 limits = {}
-                for tag, val in axes_req.items():
-                    if tag in valid_tags:
-                        lo, hi = valid_tags[tag]
-                        limits[tag] = max(lo, min(hi, float(val)))
+                for axis in font["fvar"].axes:
+                    if axis.axisTag in axes_req:
+                        v = float(axes_req[axis.axisTag])
+                        limits[axis.axisTag] = max(axis.minValue, min(axis.maxValue, v))
                 if limits:
-                    font = instantiateVariableFont(font, limits, inplace=False)
-            font.save("/output.ttf")
+                    font = instantiateVariableFont(
+                        font,
+                        limits,
+                        overlap=OverlapMode.KEEP_AND_SET_FLAGS,
+                        inplace=False,
+                    )
+                    if "wght" in limits and "OS/2" in font:
+                        font["OS/2"].usWeightClass = max(100, min(900, int(round(limits["wght"]))))
+
+            font.save("/out.ttf")
+            # Re-open to verify integrity
+            check = TTFont("/out.ttf")
+            assert "glyf" in check or "CFF " in check or "CFF2" in check
+            check.close()
           `);
-          const outBytes = py.FS.readFile('/output.ttf');
+
+          const outBytes = py.FS.readFile('/out.ttf');
           triggerDownload(`${currentFont.id}-custom.ttf`, new Blob([outBytes], { type: 'font/ttf' }));
-          statusEl.textContent = 'কাস্টমাইজড TTF ফন্ট ডাউনলোড সম্পন্ন হয়েছে।';
+          statusEl.textContent = 'Customized TTF font generated and downloaded successfully.';
         } catch (err) {
-          statusEl.textContent = `সমস্যা হয়েছে: ${err.message || err}`;
+          statusEl.textContent = `Export failed: ${err.message || err}`;
         }
       });
 
       document.getElementById('download-variable-ttf').addEventListener('click', async () => {
         try {
-          const bytes = await fetchSourceFontBytes();
+          const bytes = await fetchSourceBytes();
           triggerDownload(`${currentFont.id}-variable.ttf`, new Blob([bytes], { type: 'font/ttf' }));
-          statusEl.textContent = 'মূল ভেরিয়েবল TTF ডাউনলোড সম্পন্ন হয়েছে।';
+          statusEl.textContent = 'Original variable TTF downloaded.';
         } catch (err) {
-          statusEl.textContent = `সমস্যা হয়েছে: ${err.message || err}`;
+          statusEl.textContent = `Download failed: ${err.message || err}`;
         }
       });
 
       document.getElementById('download-css').addEventListener('click', () => {
         const fvs = Object.entries(values).map(([k, v]) => `"${k}" ${v}`).join(', ');
-        const css = `@font-face {\n  font-family: ${currentFont.name};\n  src: url('${currentFont.file || ''}') format('truetype');\n}\n\n.custom-font {\n  font-family: ${currentFont.family};\n  font-variation-settings: ${fvs};\n  font-synthesis: none;\n}\n`;
+        const css = `@font-face {\n  font-family: "${currentFont.name}";\n  src: url("${currentFont.file}") format("truetype");\n}\n\n.custom-typography {\n  font-family: ${currentFont.family};\n  font-size: ${baseSize}px;\n  font-variation-settings: ${fvs};\n  font-synthesis: none;\n}\n`;
         triggerDownload(`${currentFont.id}-custom.css`, css, 'text/css');
+        statusEl.textContent = 'Custom CSS downloaded.';
       });
 
-      document.getElementById('reset-btn').addEventListener('click', () => {
-        resetValues();
-        renderSliders();
-      });
-
-      /* Theme & 6 Accent Swatches + Dialog */
+      /* 4. Theme & 6 Accent Swatches + Dialog */
       const root = document.documentElement;
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       let prefs = { theme: systemTheme, accent: 'purple' };
@@ -761,7 +1067,7 @@
         })
       );
 
-      /* Copied True SVG Shape-Morphing Sun <-> Moon Spring Engine */
+      /* 5. True SVG Shape-Morphing Sun <-> Moon Spring Engine (Copied from reference) */
       const themeBtn = document.getElementById('theme-btn');
       const tmSvg = themeBtn?.querySelector('.morph-theme-svg');
       const tmBody = document.getElementById('tm-body');
@@ -922,7 +1228,7 @@
         }
       });
 
-      /* Ambient polar blobs morphing on scroll */
+      /* 6. Scroll-Driven Polar Ambient Blobs & Reveal */
       function buildBlob(lobes, amp, phase) {
         const pts = 72, coords = [];
         for (let i = 0; i < pts; i++) {
@@ -972,7 +1278,7 @@
         } catch {}
         await ensureFontLoaded(currentFont);
         resetValues();
-        renderPills();
+        renderFontSelect();
         renderSliders();
       }
       boot();

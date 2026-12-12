@@ -1,77 +1,291 @@
 {
-  "version": 1,
+  "version": 2,
   "fonts": [
     {
       "id": "google-sans-flex",
       "name": "Google Sans Flex",
-      "family": "\"Google Sans Flex\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Google Sans Flex\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/google-sans-flex.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap",
-      "axes": {}
+      "axes": {
+        "opsz": {
+          "min": 1.0,
+          "max": 144.0,
+          "default": 18.0,
+          "step": 1
+        },
+        "wdth": {
+          "min": 25.0,
+          "max": 151.0,
+          "default": 100.0,
+          "step": 1
+        },
+        "wght": {
+          "min": 1.0,
+          "max": 1000.0,
+          "default": 450,
+          "step": 1
+        },
+        "ROND": {
+          "min": 0.0,
+          "max": 100.0,
+          "default": 100.0,
+          "step": 1
+        },
+        "slnt": {
+          "min": -10.0,
+          "max": 0.0,
+          "default": 0.0,
+          "step": 0.5
+        }
+      }
     },
     {
       "id": "roboto-flex",
       "name": "Roboto Flex",
-      "family": "\"Roboto Flex\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Roboto Flex\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/roboto-flex.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,slnt,wdth,wght,GRAD@8..144,-10..0,25..151,100..1000,-200..150&display=swap",
-      "axes": {}
+      "axes": {
+        "opsz": {
+          "min": 8.0,
+          "max": 144.0,
+          "default": 14.0,
+          "step": 1
+        },
+        "wght": {
+          "min": 100.0,
+          "max": 1000.0,
+          "default": 450,
+          "step": 1
+        },
+        "GRAD": {
+          "min": -200.0,
+          "max": 150.0,
+          "default": 0.0,
+          "step": 1
+        },
+        "wdth": {
+          "min": 25.0,
+          "max": 151.0,
+          "default": 100.0,
+          "step": 1
+        },
+        "slnt": {
+          "min": -10.0,
+          "max": 0.0,
+          "default": 0.0,
+          "step": 0.5
+        },
+        "XOPQ": {
+          "min": 27.0,
+          "max": 175.0,
+          "default": 96.0,
+          "step": 1
+        },
+        "YOPQ": {
+          "min": 25.0,
+          "max": 135.0,
+          "default": 79.0,
+          "step": 1
+        },
+        "XTRA": {
+          "min": 323.0,
+          "max": 603.0,
+          "default": 468.0,
+          "step": 1
+        },
+        "YTUC": {
+          "min": 528.0,
+          "max": 760.0,
+          "default": 712.0,
+          "step": 1
+        },
+        "YTLC": {
+          "min": 416.0,
+          "max": 570.0,
+          "default": 514.0,
+          "step": 1
+        },
+        "YTAS": {
+          "min": 649.0,
+          "max": 854.0,
+          "default": 750.0,
+          "step": 1
+        },
+        "YTDE": {
+          "min": -305.0,
+          "max": -98.0,
+          "default": -203.0,
+          "step": 1
+        },
+        "YTFI": {
+          "min": 560.0,
+          "max": 788.0,
+          "default": 738.0,
+          "step": 1
+        }
+      }
     },
     {
       "id": "roboto-serif",
       "name": "Roboto Serif",
-      "family": "\"Roboto Serif\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Roboto Serif\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/roboto-serif.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Roboto+Serif:opsz,wdth,wght,GRAD@8..144,50..150,100..900,-50..100&display=swap",
-      "axes": {}
+      "axes": {
+        "wdth": {
+          "min": 50.0,
+          "max": 150.0,
+          "default": 100.0,
+          "step": 1
+        },
+        "opsz": {
+          "min": 8.0,
+          "max": 144.0,
+          "default": 20.0,
+          "step": 1
+        },
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        },
+        "GRAD": {
+          "min": -50.0,
+          "max": 100.0,
+          "default": 0.0,
+          "step": 1
+        }
+      }
     },
     {
       "id": "inter",
       "name": "Inter",
-      "family": "\"Inter\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Inter\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/inter.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap",
-      "axes": {}
+      "axes": {
+        "opsz": {
+          "min": 14.0,
+          "max": 32.0,
+          "default": 14.0,
+          "step": 1
+        },
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        }
+      }
     },
     {
       "id": "recursive",
       "name": "Recursive",
-      "family": "\"Recursive\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Recursive\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/recursive.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap",
-      "axes": {}
+      "axes": {
+        "MONO": {
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "step": 0.05
+        },
+        "CASL": {
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "step": 0.05
+        },
+        "wght": {
+          "min": 300.0,
+          "max": 1000.0,
+          "default": 450,
+          "step": 1
+        },
+        "slnt": {
+          "min": -15.0,
+          "max": 0.0,
+          "default": 0.0,
+          "step": 0.5
+        },
+        "CRSV": {
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "step": 0.05
+        }
+      }
     },
     {
       "id": "fraunces",
       "name": "Fraunces",
-      "family": "\"Fraunces\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Fraunces\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/fraunces.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,100..900,0..100,0..1&display=swap",
-      "axes": {}
+      "axes": {
+        "opsz": {
+          "min": 9.0,
+          "max": 144.0,
+          "default": 9.0,
+          "step": 1
+        },
+        "wght": {
+          "min": 100.0,
+          "max": 900.0,
+          "default": 450,
+          "step": 1
+        },
+        "SOFT": {
+          "min": 0.0,
+          "max": 100.0,
+          "default": 0.0,
+          "step": 1
+        },
+        "WONK": {
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "step": 0.05
+        }
+      }
     },
     {
       "id": "plus-jakarta-sans",
       "name": "Plus Jakarta Sans",
-      "family": "\"Plus Jakarta Sans\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Plus Jakarta Sans\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/plus-jakarta-sans.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap",
-      "axes": {}
+      "axes": {
+        "wght": {
+          "min": 200.0,
+          "max": 800.0,
+          "default": 450,
+          "step": 1
+        }
+      }
     },
     {
       "id": "bricolage-grotesque",
       "name": "Bricolage Grotesque",
-      "family": "\"Bricolage Grotesque\", system-ui, sans-serif",
-      "license": "OFL-1.1",
+      "family": "\"Bricolage Grotesque\", system-ui, -apple-system, sans-serif",
       "file": "assets/fonts/bricolage-grotesque.ttf",
-      "cssUrl": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap",
-      "axes": {}
+      "axes": {
+        "opsz": {
+          "min": 12.0,
+          "max": 96.0,
+          "default": 96.0,
+          "step": 1
+        },
+        "wght": {
+          "min": 200.0,
+          "max": 800.0,
+          "default": 450,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75.0,
+          "max": 100.0,
+          "default": 100.0,
+          "step": 1
+        }
+      }
     }
   ]
 }
