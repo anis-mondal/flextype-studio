@@ -710,6 +710,48 @@
           "step": 1
         }
       }
+    },
+    {
+      "id": "goeist",
+      "name": "Goeist",
+      "family": "\"Goeist\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Goeist[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "grandstander",
+      "name": "Grandstander",
+      "family": "\"Grandstander\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Grandstander[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 100,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "nunito-2",
+      "name": "Nunito",
+      "family": "\"Nunito\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Nunito[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 200,
+          "max": 1000,
+          "default": 200,
+          "step": 1
+        }
+      }
     }
   ]
 }
