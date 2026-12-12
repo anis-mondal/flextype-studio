@@ -1,0 +1,302 @@
+{
+  "googlesansflex": {
+    "id": "google-sans-flex-2",
+    "url": "assets/fonts/previews/google-sans-flex-2.woff2"
+  },
+  "robotoflex": {
+    "id": "roboto-flex",
+    "url": "assets/fonts/previews/roboto-flex.woff2"
+  },
+  "robotoserif": {
+    "id": "roboto-serif",
+    "url": "assets/fonts/previews/roboto-serif.woff2"
+  },
+  "inter": {
+    "id": "inter",
+    "url": "assets/fonts/previews/inter.woff2"
+  },
+  "recursive": {
+    "id": "recursive",
+    "url": "assets/fonts/previews/recursive.woff2"
+  },
+  "fraunces": {
+    "id": "fraunces",
+    "url": "assets/fonts/previews/fraunces.woff2"
+  },
+  "plusjakartasans": {
+    "id": "plus-jakarta-sans",
+    "url": "assets/fonts/previews/plus-jakarta-sans.woff2"
+  },
+  "bricolagegrotesque": {
+    "id": "bricolage-grotesque",
+    "url": "assets/fonts/previews/bricolage-grotesque.woff2"
+  },
+  "opensans": {
+    "id": "open-sans",
+    "url": "assets/fonts/previews/open-sans.woff2"
+  },
+  "dmsans": {
+    "id": "dm-sans",
+    "url": "assets/fonts/previews/dm-sans.woff2"
+  },
+  "fredoka": {
+    "id": "fredoka",
+    "url": "assets/fonts/previews/fredoka.woff2"
+  },
+  "archivo": {
+    "id": "archivo",
+    "url": "assets/fonts/previews/archivo.woff2"
+  },
+  "outfit": {
+    "id": "outfit",
+    "url": "assets/fonts/previews/outfit.woff2"
+  },
+  "nunito": {
+    "id": "nunito",
+    "url": "assets/fonts/previews/nunito.woff2"
+  },
+  "spacegrotesk": {
+    "id": "space-grotesk",
+    "url": "assets/fonts/previews/space-grotesk.woff2"
+  },
+  "rubik": {
+    "id": "rubik",
+    "url": "assets/fonts/previews/rubik.woff2"
+  },
+  "jetbrainsmono": {
+    "id": "jetbrains-mono",
+    "url": "assets/fonts/previews/jetbrains-mono.woff2"
+  },
+  "inconsolata": {
+    "id": "inconsolata",
+    "url": "assets/fonts/previews/inconsolata.woff2"
+  },
+  "sourceserif4": {
+    "id": "source-serif-4",
+    "url": "assets/fonts/previews/source-serif-4.woff2"
+  },
+  "playfairdisplay": {
+    "id": "playfair-display",
+    "url": "assets/fonts/previews/playfair-display.woff2"
+  },
+  "montserrat": {
+    "id": "montserrat",
+    "url": "assets/fonts/previews/montserrat.woff2"
+  },
+  "lexend": {
+    "id": "lexend",
+    "url": "assets/fonts/previews/lexend.woff2"
+  },
+  "manrope": {
+    "id": "manrope",
+    "url": "assets/fonts/previews/manrope.woff2"
+  },
+  "worksans": {
+    "id": "work-sans",
+    "url": "assets/fonts/previews/work-sans.woff2"
+  },
+  "syne": {
+    "id": "syne",
+    "url": "assets/fonts/previews/syne.woff2"
+  },
+  "geist": {
+    "id": "geist",
+    "url": "assets/fonts/previews/geist.woff2"
+  },
+  "notosansbengali": {
+    "id": "noto-sans-bengali",
+    "url": "assets/fonts/previews/noto-sans-bengali.woff2"
+  },
+  "anekbangla": {
+    "id": "anek-bangla",
+    "url": "assets/fonts/previews/anek-bangla.woff2"
+  },
+  "sfpro": {
+    "id": "sf-pro",
+    "url": "assets/fonts/previews/sf-pro.woff2"
+  },
+  "sfproitalic": {
+    "id": "sf-pro-2",
+    "url": "assets/fonts/previews/sf-pro-2.woff2"
+  },
+  "goeist": {
+    "id": "goeist",
+    "url": "assets/fonts/previews/goeist.woff2"
+  },
+  "grandstander": {
+    "id": "grandstander",
+    "url": "assets/fonts/previews/grandstander.woff2"
+  },
+  "asap": {
+    "id": "asap",
+    "url": "assets/fonts/previews/asap.woff2"
+  },
+  "baloo2": {
+    "id": "baloo-2",
+    "url": "assets/fonts/previews/baloo-2.woff2"
+  },
+  "balooda2": {
+    "id": "baloo-da-2",
+    "url": "assets/fonts/previews/baloo-da-2.woff2"
+  },
+  "comfortaa": {
+    "id": "comfortaa",
+    "url": "assets/fonts/previews/comfortaa.woff2"
+  },
+  "dosis": {
+    "id": "dosis",
+    "url": "assets/fonts/previews/dosis.woff2"
+  },
+  "doto": {
+    "id": "doto",
+    "url": "assets/fonts/previews/doto.woff2"
+  },
+  "dynapuff": {
+    "id": "dynapuff",
+    "url": "assets/fonts/previews/dynapuff.woff2"
+  },
+  "gabarito": {
+    "id": "gabarito",
+    "url": "assets/fonts/previews/gabarito.woff2"
+  },
+  "mplus1": {
+    "id": "m-plus-1",
+    "url": "assets/fonts/previews/m-plus-1.woff2"
+  },
+  "mplus2": {
+    "id": "m-plus-2",
+    "url": "assets/fonts/previews/m-plus-2.woff2"
+  },
+  "nunitosans": {
+    "id": "nunito-sans",
+    "url": "assets/fonts/previews/nunito-sans.woff2"
+  },
+  "onest": {
+    "id": "onest",
+    "url": "assets/fonts/previews/onest.woff2"
+  },
+  "parkinsans": {
+    "id": "parkinsans",
+    "url": "assets/fonts/previews/parkinsans.woff2"
+  },
+  "playpensans": {
+    "id": "playpen-sans",
+    "url": "assets/fonts/previews/playpen-sans.woff2"
+  },
+  "quicksand": {
+    "id": "quicksand",
+    "url": "assets/fonts/previews/quicksand.woff2"
+  },
+  "shantellsans": {
+    "id": "shantell-sans",
+    "url": "assets/fonts/previews/shantell-sans.woff2"
+  },
+  "signikanegative": {
+    "id": "signika-negative",
+    "url": "assets/fonts/previews/signika-negative.woff2"
+  },
+  "signika": {
+    "id": "signika",
+    "url": "assets/fonts/previews/signika.woff2"
+  },
+  "sourgummy": {
+    "id": "sour-gummy",
+    "url": "assets/fonts/previews/sour-gummy.woff2"
+  },
+  "urbanist": {
+    "id": "urbanist",
+    "url": "assets/fonts/previews/urbanist.woff2"
+  },
+  "afacadflux": {
+    "id": "afacad-flux",
+    "url": "assets/fonts/previews/afacad-flux.woff2"
+  },
+  "anybody": {
+    "id": "anybody",
+    "url": "assets/fonts/previews/anybody.woff2"
+  },
+  "bodonimoda": {
+    "id": "bodoni-moda",
+    "url": "assets/fonts/previews/bodoni-moda.woff2"
+  },
+  "caveat": {
+    "id": "caveat",
+    "url": "assets/fonts/previews/caveat.woff2"
+  },
+  "climatecrisis": {
+    "id": "climate-crisis",
+    "url": "assets/fonts/previews/climate-crisis.woff2"
+  },
+  "dancingscript": {
+    "id": "dancing-script",
+    "url": "assets/fonts/previews/dancing-script.woff2"
+  },
+  "firacode": {
+    "id": "fira-code",
+    "url": "assets/fonts/previews/fira-code.woff2"
+  },
+  "handjet": {
+    "id": "handjet",
+    "url": "assets/fonts/previews/handjet.woff2"
+  },
+  "hubotsans": {
+    "id": "hubot-sans",
+    "url": "assets/fonts/previews/hubot-sans.woff2"
+  },
+  "instrumentsans": {
+    "id": "instrument-sans",
+    "url": "assets/fonts/previews/instrument-sans.woff2"
+  },
+  "kablammo": {
+    "id": "kablammo",
+    "url": "assets/fonts/previews/kablammo.woff2"
+  },
+  "martianmono": {
+    "id": "martian-mono",
+    "url": "assets/fonts/previews/martian-mono.woff2"
+  },
+  "monasans": {
+    "id": "mona-sans",
+    "url": "assets/fonts/previews/mona-sans.woff2"
+  },
+  "newsreader": {
+    "id": "newsreader",
+    "url": "assets/fonts/previews/newsreader.woff2"
+  },
+  "notoserifbengali": {
+    "id": "noto-serif-bengali",
+    "url": "assets/fonts/previews/noto-serif-bengali.woff2"
+  },
+  "oxanium": {
+    "id": "oxanium",
+    "url": "assets/fonts/previews/oxanium.woff2"
+  },
+  "sixtyfour": {
+    "id": "sixtyfour",
+    "url": "assets/fonts/previews/sixtyfour.woff2"
+  },
+  "sono": {
+    "id": "sono",
+    "url": "assets/fonts/previews/sono.woff2"
+  },
+  "sora": {
+    "id": "sora",
+    "url": "assets/fonts/previews/sora.woff2"
+  },
+  "tektur": {
+    "id": "tektur",
+    "url": "assets/fonts/previews/tektur.woff2"
+  },
+  "tiltprism": {
+    "id": "tilt-prism",
+    "url": "assets/fonts/previews/tilt-prism.woff2"
+  },
+  "tiltwarp": {
+    "id": "tilt-warp",
+    "url": "assets/fonts/previews/tilt-warp.woff2"
+  },
+  "unbounded": {
+    "id": "unbounded",
+    "url": "assets/fonts/previews/unbounded.woff2"
+  }
+}

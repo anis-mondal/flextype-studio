@@ -1042,6 +1042,39 @@
       }
     }
     /* === MOBILE FONT BAR PILL MATCH CSS END === */
+/* === FAST FONT PICKER PREVIEW CSS START === */
+    /* Lock font picker UI so active customized font/axes never distort the list */
+    #font-dlg,
+    #font-dlg .dlg-inner,
+    #font-dlg .font-opt,
+    #font-dlg .font-opt small,
+    #font-dlg .font-opt span,
+    #font-dlg .font-opt div,
+    #font-dlg h3,
+    #font-dlg input {
+      font-family: "Google Sans Flex", system-ui, -apple-system, sans-serif !important;
+      font-variation-settings: "wght" 450, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 18 !important;
+    }
+    #font-dlg h3 {
+      font-variation-settings: "wght" 700, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 28 !important;
+    }
+    /* Zero-lag scrolling & layer containment for long font lists on mobile */
+    #font-dlg .font-opt {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 66px;
+      contain: layout style paint;
+    }
+    /* Render each font row's title in that font's own default look */
+    #font-dlg .font-opt [data-preview-target="1"] {
+      font-family: var(--preview-font, "Google Sans Flex", system-ui, sans-serif) !important;
+      font-variation-settings: normal !important;
+      font-weight: 400 !important;
+      font-style: normal !important;
+      font-stretch: normal !important;
+      letter-spacing: 0 !important;
+      line-height: 1.3 !important;
+    }
+    /* === FAST FONT PICKER PREVIEW CSS END === */
 </style>
 <!-- === SEO & CUSTOM ICON META START === -->
   <link rel="canonical" href="https://flextype-studio.vercel.app/">
@@ -4048,7 +4081,134 @@
         };
       })();
       /* === AUTO FONT SUPPORT HOOK END === */
-                boot();
+                /* === FAST FONT PICKER PREVIEW JS START === */
+      (() => {
+        const dlg = document.getElementById('font-dlg');
+        if (!dlg) return;
+
+        let previewMap = null;
+        let mapPromise = null;
+        const loadedAliases = new Set();
+        const queuedAliases = new Set();
+        const queue = [];
+        let activeLoads = 0;
+        const MAX_CONCURRENT = 4;
+        let io = null;
+
+        const normKey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+        function loadPreviewMap() {
+          if (previewMap) return Promise.resolve(previewMap);
+          if (!mapPromise) {
+            mapPromise = fetch('data/font-previews.json?v=' + Date.now(), { cache: 'force-cache' })
+              .then((r) => (r.ok ? r.json() : {}))
+              .catch(() => ({}))
+              .then((d) => { previewMap = d || {}; return previewMap; });
+          }
+          return mapPromise;
+        }
+
+        function pumpQueue() {
+          while (activeLoads < MAX_CONCURRENT && queue.length > 0) {
+            const job = queue.shift();
+            activeLoads++;
+            const face = new FontFace(job.alias, 'url("' + job.url + '") format("woff2")', {
+              display: 'swap',
+              weight: '400',
+              style: 'normal'
+            });
+            face.load()
+              .then((loaded) => {
+                document.fonts.add(loaded);
+                loadedAliases.add(job.alias);
+                job.targets.forEach((el) => {
+                  el.style.setProperty('--preview-font', '"' + job.alias + '", "Google Sans Flex", system-ui, sans-serif');
+                });
+              })
+              .catch(() => {})
+              .finally(() => {
+                activeLoads--;
+                pumpQueue();
+              });
+          }
+        }
+
+        function findTitleNode(optEl, map) {
+          const direct = optEl.querySelector('strong, b, .font-name, .font-opt-name');
+          if (direct && normKey(direct.textContent) in map) return direct;
+
+          const nodes = optEl.querySelectorAll('strong, b, span, div, p');
+          for (const node of nodes) {
+            if (node.children.length > 0) continue;
+            const k = normKey(node.textContent);
+            if (k && k in map) return node;
+          }
+          return direct || null;
+        }
+
+        function applyPreview(targetEl, entry) {
+          const alias = 'FlexPrev_' + entry.id.replace(/[^a-zA-Z0-9]/g, '_');
+          if (loadedAliases.has(alias)) {
+            targetEl.style.setProperty('--preview-font', '"' + alias + '", "Google Sans Flex", system-ui, sans-serif');
+            return;
+          }
+          if (queuedAliases.has(alias)) {
+            const existing = queue.find((j) => j.alias === alias);
+            if (existing) existing.targets.push(targetEl);
+            return;
+          }
+          queuedAliases.add(alias);
+          queue.push({ alias, url: entry.url, targets: [targetEl] });
+          pumpQueue();
+        }
+
+        async function bindDialogPreviews() {
+          if (!dlg.open) return;
+          const map = await loadPreviewMap();
+          const opts = dlg.querySelectorAll('.font-opt');
+          if (!opts.length) return;
+
+          const scrollRoot = dlg.querySelector('.dlg-inner') || dlg;
+          if (!io && 'IntersectionObserver' in window) {
+            io = new IntersectionObserver((entries) => {
+              for (const en of entries) {
+                if (!en.isIntersecting) continue;
+                io.unobserve(en.target);
+                const t = en.target._prevTarget;
+                const rec = en.target._prevEntry;
+                if (t && rec) applyPreview(t, rec);
+              }
+            }, { root: scrollRoot, rootMargin: '180px 0px', threshold: 0.01 });
+          }
+
+          opts.forEach((opt) => {
+            if (opt.dataset.prevBound === '1') return;
+            const target = findTitleNode(opt, map);
+            if (!target) return;
+            const entry = map[normKey(target.textContent)];
+            if (!entry) return;
+
+            opt.dataset.prevBound = '1';
+            target.setAttribute('data-preview-target', '1');
+            opt._prevTarget = target;
+            opt._prevEntry = entry;
+
+            if (io) io.observe(opt);
+            else applyPreview(target, entry);
+          });
+        }
+
+        // Watch dialog opening and list re-renders (e.g., search or custom upload)
+        new MutationObserver(() => {
+          if (dlg.open) requestAnimationFrame(bindDialogPreviews);
+        }).observe(dlg, { attributes: true, attributeFilter: ['open'], childList: true, subtree: true });
+
+        // Preload the tiny preview index JSON once browser is idle
+        if ('requestIdleCallback' in window) requestIdleCallback(() => loadPreviewMap(), { timeout: 2500 });
+        else setTimeout(() => loadPreviewMap(), 1200);
+      })();
+      /* === FAST FONT PICKER PREVIEW JS END === */
+boot();
     })();
   </script>
 </body>
