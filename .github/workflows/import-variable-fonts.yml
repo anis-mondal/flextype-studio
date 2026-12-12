@@ -1,4 +1,4 @@
-name: One-Time Import Variable Flex Fonts
+name: One-Time Build FlexType Studio & Import Variable Fonts
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  import-variable-fonts:
+  setup-studio:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,7 +21,7 @@ jobs:
       - name: Install fontTools and brotli
         run: python -m pip install --upgrade pip fonttools brotli
 
-      - name: Download variable fonts and generate manifest
+      - name: Import variable TTF fonts and generate manifest
         shell: python
         run: |
           import json
@@ -84,7 +84,6 @@ jobs:
           os.makedirs("assets/fonts", exist_ok=True)
           os.makedirs("data", exist_ok=True)
 
-          # Legacy User-Agent triggers full variable TTF files from Google Fonts
           headers = {"User-Agent": "Mozilla/4.0"}
           manifest_fonts = []
 
@@ -109,10 +108,15 @@ jobs:
                       step = 0.05 if (axis.maxValue - axis.minValue) <= 2 else (
                           0.5 if axis.axisTag == "slnt" else 1
                       )
+                      default_val = round(float(axis.defaultValue), 3)
+                      if entry["id"] == "google-sans-flex" and axis.axisTag == "ROND":
+                          default_val = 100
+                      elif axis.axisTag == "wght":
+                          default_val = 450
                       axes[axis.axisTag] = {
                           "min": round(float(axis.minValue), 3),
                           "max": round(float(axis.maxValue), 3),
-                          "default": round(float(axis.defaultValue), 3),
+                          "default": default_val,
                           "step": step,
                       }
               tt.close()
@@ -131,14 +135,1005 @@ jobs:
           with open("data/fonts.json", "w", encoding="utf-8") as mf:
               json.dump({"version": 1, "fonts": manifest_fonts}, mf, indent=2, ensure_ascii=False)
 
-      - name: Commit imported fonts and manifest
+      - name: Generate updated index.html and vendor Pyodide wheel note
+        shell: python
+        run: |
+          html = r"""<!DOCTYPE html>
+          <html lang="bn" data-theme="light" data-accent="purple">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <title>FlexType Studio — Variable Font Lab</title>
+            <meta name="color-scheme" content="light dark" id="meta-scheme">
+            <meta name="theme-color" content="#fff7fa" id="meta-theme">
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link id="dynamic-font-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap">
+            <script>
+              document.documentElement.classList.add('has-js');
+              try {
+                const savedPrefs = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
+                const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                const initialTheme = (savedPrefs.theme === 'dark' || savedPrefs.theme === 'light') ? savedPrefs.theme : systemTheme;
+                document.documentElement.setAttribute('data-theme', initialTheme);
+                if (savedPrefs.accent) {
+                  document.documentElement.setAttribute('data-accent', savedPrefs.accent);
+                }
+              } catch {}
+            </script>
+            <style>
+              :root {
+                color-scheme: light;
+                --bg: #fff7fa;
+                --ink: #352d35;
+                --ink-muted: #665c65;
+                --surf-low: #fcf0f8;
+                --surf: #f7eaf3;
+                --surf-high: #f1e5ee;
+                --surf-highest: #eadce7;
+                --line: #827781;
+
+                --pri: #78527c;
+                --on-pri: #fff7fa;
+                --pri-c: #f5c5f7;
+                --on-pri-c: #5d3862;
+                --sec-c: #f4dbf2;
+                --on-sec-c: #5c495c;
+                --ter-c: #ffd9df;
+                --on-ter-c: #693843;
+
+                --font-main: "Google Sans Flex", system-ui, -apple-system, sans-serif;
+                --f-size: 16px;
+                --f-preview-size: 38px;
+                --f-fvs: "wght" 450, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 24;
+                --f-head-fvs: "wght" 700, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 72;
+              }
+
+              [data-accent="blue"] {
+                --pri: #3f5c96; --pri-c: #d6e2ff; --on-pri-c: #1c3567;
+                --sec-c: #dce3f9; --on-sec-c: #39445e;
+              }
+              [data-accent="green"] {
+                --pri: #2f6a43; --pri-c: #b6f1c3; --on-pri-c: #124825;
+                --sec-c: #d3e9d6; --on-sec-c: #324b37;
+              }
+              [data-accent="pink"] {
+                --pri: #8c455c; --pri-c: #ffd9e2; --on-pri-c: #5d2034;
+                --sec-c: #f6dce2; --on-sec-c: #573a42;
+              }
+              [data-accent="orange"] {
+                --pri: #904d2c; --pri-c: #ffdbca; --on-pri-c: #5c280e;
+                --sec-c: #f7dfd3; --on-sec-c: #5c4033;
+              }
+              [data-accent="teal"] {
+                --pri: #126b65; --pri-c: #a8f0e9; --on-pri-c: #004f4a;
+                --sec-c: #cce8e4; --on-sec-c: #2b4c49;
+              }
+
+              html[data-theme="dark"] {
+                color-scheme: dark;
+                --bg: #110d11;
+                --ink: #f0e1ec;
+                --ink-muted: #b4a7b1;
+                --surf-low: #171217;
+                --surf: #1e181e;
+                --surf-high: #251f25;
+                --surf-highest: #312931;
+                --line: #7d727c;
+
+                --pri: #e0bbe1;
+                --on-pri: #4e3252;
+                --pri-c: #644667;
+                --on-pri-c: #fed7ff;
+                --sec-c: #463647;
+                --on-sec-c: #d3bdd2;
+                --ter-c: #693843;
+                --on-ter-c: #ffd9df;
+              }
+              html[data-theme="dark"][data-accent="blue"] {
+                --pri: #aec6ff; --on-pri: #142c5c; --pri-c: #2d467a; --on-pri-c: #d6e2ff;
+              }
+              html[data-theme="dark"][data-accent="green"] {
+                --pri: #9ad4a8; --on-pri: #0f3a1d; --pri-c: #205230; --on-pri-c: #b6f1c3;
+              }
+              html[data-theme="dark"][data-accent="pink"] {
+                --pri: #ffb1c5; --on-pri: #56182c; --pri-c: #732f45; --on-pri-c: #ffd9e2;
+              }
+              html[data-theme="dark"][data-accent="orange"] {
+                --pri: #ffb595; --on-pri: #54220a; --pri-c: #73391d; --on-pri-c: #ffdbca;
+              }
+              html[data-theme="dark"][data-accent="teal"] {
+                --pri: #88d6ce; --on-pri: #003b37; --pri-c: #00544f; --on-pri-c: #a8f0e9;
+              }
+
+              *, *::before, *::after {
+                box-sizing: border-box;
+                -webkit-tap-highlight-color: transparent;
+              }
+              html {
+                font-size: var(--f-size);
+                scroll-behavior: smooth;
+                -webkit-text-size-adjust: 100%;
+              }
+              body, button, input, select, textarea, label, pre, code {
+                font-family: var(--font-main);
+                font-synthesis: none;
+                font-variation-settings: var(--f-fvs);
+              }
+              h1, h2, h3, .brand {
+                margin: 0;
+                letter-spacing: -0.02em;
+                font-variation-settings: var(--f-head-fvs);
+              }
+              body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                line-height: 1.6;
+                padding-bottom: 48px;
+              }
+              html.theme-anim, html.theme-anim * {
+                transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease !important;
+              }
+
+              .svg-ic {
+                width: 1.32em; height: 1.32em; flex: none;
+                fill: currentColor; stroke: none;
+              }
+              .morph-theme-svg {
+                width: 24px; height: 24px;
+                overflow: visible; pointer-events: none;
+              }
+
+              /* Scroll-driven morphing ambient background */
+              .ambient-canvas {
+                position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+                contain: layout style paint;
+              }
+              .ambient-canvas > div { position: absolute; }
+              .ambient-canvas svg { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.48; fill: var(--pri-c); }
+              .ambient-canvas g { transform-origin: 0 0; }
+              .amb-a { width: clamp(320px, 50vw, 720px); right: calc(clamp(320px, 50vw, 720px) * -0.34); top: 6vh; }
+              .amb-b { width: clamp(220px, 30vw, 420px); left: calc(clamp(220px, 30vw, 420px) * -0.36); bottom: -6vh; }
+
+              .container { max-width: 1080px; margin: 0 auto; padding-inline: 20px; }
+
+              /* Floating topbar */
+              .topbar { position: sticky; top: 0; z-index: 40; padding: 12px 0; }
+              .pill-bar {
+                display: flex; align-items: center; gap: 8px;
+                background: var(--surf-high);
+                border-radius: 999px;
+                padding: 8px 12px;
+              }
+              .brand {
+                margin-right: auto;
+                padding-left: 8px;
+                font-size: 1.15rem;
+                white-space: nowrap;
+              }
+
+              .ic-btn, .btn, .font-pill, .dlg-close {
+                border: 0; cursor: pointer;
+                border-radius: 28px;
+                user-select: none; -webkit-user-select: none;
+                touch-action: manipulation;
+                transition:
+                  border-radius 0.28s cubic-bezier(0.2, 0.9, 0.25, 1),
+                  transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background-color 0.2s ease,
+                  color 0.2s ease;
+              }
+              .ic-btn {
+                display: inline-grid; place-items: center;
+                width: 44px; height: 44px;
+                background: transparent; color: var(--ink); flex: none;
+              }
+              @media (hover: hover) and (pointer: fine) {
+                .ic-btn:hover { background: var(--sec-c); border-radius: 20px; }
+                .btn:hover, .font-pill:hover { border-radius: 20px; }
+              }
+              .ic-btn:active, .btn:active, .font-pill:active, .dlg-close:active {
+                border-radius: 14px !important;
+                transform: scale(0.95);
+              }
+              .ic-btn .svg-ic { width: 24px; height: 24px; }
+
+              .btn {
+                display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+                min-height: 52px; padding: 12px 22px; font-size: 1rem; text-decoration: none;
+              }
+              .btn-fill { background: var(--pri); color: var(--on-pri); }
+              .btn-tonal { background: var(--sec-c); color: var(--on-sec-c); }
+              .btn-ter { background: var(--ter-c); color: var(--on-ter-c); }
+
+              .panel {
+                background: var(--surf);
+                border-radius: 34px;
+                padding: 26px;
+                margin-top: 20px;
+              }
+              .panel-head {
+                display: flex; flex-wrap: wrap;
+                align-items: center; justify-content: space-between;
+                gap: 12px; margin-bottom: 18px;
+              }
+              h1 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.12; }
+              h2 { font-size: 1.25rem; }
+              .muted { color: var(--ink-muted); font-size: 0.94rem; margin: 6px 0 0; }
+
+              .font-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+              .font-pill {
+                padding: 10px 18px;
+                background: var(--surf-high); color: var(--ink);
+                font-size: 0.94rem; display: inline-flex; align-items: center; gap: 6px;
+              }
+              .font-pill[aria-pressed="true"] {
+                background: var(--pri); color: var(--on-pri);
+              }
+
+              .sliders-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+                gap: 12px;
+              }
+              .ctl-row {
+                display: flex; flex-direction: column; gap: 10px;
+                background: var(--surf-high); padding: 14px 16px;
+                border-radius: 24px;
+              }
+              .ctl-label {
+                display: flex; justify-content: space-between; align-items: center;
+                font-size: 0.88rem; gap: 8px;
+              }
+              .ctl-label b {
+                background: var(--pri-c); color: var(--on-pri-c);
+                padding: 2px 10px; border-radius: 999px;
+                font-size: 0.8rem; font-variant-numeric: tabular-nums;
+              }
+              .m3-slider { position: relative; height: 28px; display: flex; align-items: center; }
+              .m3-track-active {
+                position: absolute; left: 0; height: 14px; border-radius: 999px;
+                background: var(--pri); pointer-events: none;
+              }
+              .m3-track-inactive {
+                position: absolute; right: 0; height: 14px; border-radius: 999px;
+                background: var(--surf-highest); pointer-events: none;
+              }
+              .m3-thumb {
+                position: absolute; top: 50%; width: 5px; height: 26px; border-radius: 999px;
+                background: var(--pri); transform: translate(-50%, -50%);
+                pointer-events: none;
+                transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+              }
+              .m3-slider.is-dragging .m3-thumb { transform: translate(-50%, -50%) scaleX(1.35) scaleY(1.08); }
+              .m3-slider input[type="range"] {
+                position: absolute; inset: 0; width: 100%; height: 100%;
+                margin: 0; opacity: 0; cursor: pointer; z-index: 3; touch-action: pan-y;
+              }
+
+              .chip {
+                display: inline-block; padding: 4px 12px; border-radius: 999px;
+                font-size: 0.8rem; background: var(--pri-c); color: var(--on-pri-c);
+              }
+              .preview-box {
+                background: var(--bg);
+                border-radius: 26px;
+                padding: 28px 24px;
+                min-height: 180px;
+                outline: none;
+                font-size: var(--f-preview-size);
+                line-height: 1.25;
+                word-break: break-word;
+              }
+              .preview-sub {
+                margin: 14px 0 0;
+                color: var(--ink-muted);
+                font-size: 1.02rem;
+              }
+              .download-row {
+                display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px;
+              }
+              .status-line {
+                margin: 10px 0 0;
+                font-size: 0.86rem;
+                color: var(--ink-muted);
+                min-height: 1.3em;
+              }
+
+              /* Theme Picker Dialog (copied from reference dialog & swatch styling) */
+              dialog.m3-dialog {
+                border: 0; padding: 0; background: transparent;
+                max-width: min(92vw, 420px); width: 100%; color: var(--ink);
+              }
+              dialog.m3-dialog::backdrop { background: rgba(16, 10, 16, 0.58); }
+              dialog.m3-dialog[open] { animation: dlgPop 0.34s cubic-bezier(0.34, 1.38, 0.42, 1); }
+              @keyframes dlgPop {
+                from { opacity: 0; transform: translateY(18px) scale(0.94); }
+                to { opacity: 1; transform: none; }
+              }
+              .dlg-inner {
+                position: relative; background: var(--surf);
+                border-radius: 34px; padding: 24px;
+                display: flex; flex-direction: column; gap: 16px;
+              }
+              .dlg-close {
+                position: absolute; top: 16px; right: 16px;
+                width: 38px; height: 38px; border-radius: 999px;
+                background: var(--surf-highest); color: var(--ink);
+                display: grid; place-items: center;
+              }
+              .swatch-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding-top: 4px; }
+              .swatch-btn {
+                width: 100%; aspect-ratio: 1; max-width: 44px; justify-self: center;
+                border-radius: 50%; border: 3px solid transparent; cursor: pointer;
+                transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.22s;
+              }
+              .swatch-btn.is-active {
+                border-color: var(--ink); border-radius: 13px; transform: scale(1.08);
+              }
+
+              html.has-js .fx-reveal { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.96); }
+              html.has-js .fx-reveal.is-in {
+                opacity: 1; transform: none;
+                transition: opacity 0.48s cubic-bezier(0.2, 0, 0, 1), transform 0.68s cubic-bezier(0.34, 1.4, 0.42, 1);
+              }
+              @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+                html.has-js .fx-reveal { opacity: 1 !important; transform: none !important; }
+              }
+            </style>
+          </head>
+          <body>
+            <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+              <defs>
+                <symbol id="ic-palette" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.23-1.15-.63-1.6a1.5 1.5 0 0 1 1.13-2.4H17a5 5 0 0 0 5-5C22 5.58 17.52 2 12 2ZM6.5 11.5A1.5 1.5 0 1 1 8 10a1.5 1.5 0 0 1-1.5 1.5Zm3-4A1.5 1.5 0 1 1 11 6a1.5 1.5 0 0 1-1.5 1.5Zm5 0A1.5 1.5 0 1 1 16 6a1.5 1.5 0 0 1-1.5 1.5Zm3 4A1.5 1.5 0 1 1 19 10a1.5 1.5 0 0 1-1.5 1.5Z"/></symbol>
+                <symbol id="ic-close" viewBox="0 0 24 24"><path d="M18.3 5.71a1.1 1.1 0 0 0-1.56 0L12 10.45 7.26 5.71a1.1 1.1 0 0 0-1.56 1.56L10.45 12l-4.74 4.74a1.1 1.1 0 1 0 1.56 1.56L12 13.55l4.74 4.74a1.1 1.1 0 0 0 1.56-1.56L13.55 12l4.74-4.74a1.1 1.1 0 0 0 0-1.55Z"/></symbol>
+                <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.59l2.3-2.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 1.4-1.42l2.3 2.3V4a1 1 0 0 1 1-1ZM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></symbol>
+              </defs>
+            </svg>
+
+            <div class="ambient-canvas" aria-hidden="true">
+              <div class="amb-a"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path id="amb-path-a"></path></g></svg></div>
+              <div class="amb-b"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path id="amb-path-b"></path></g></svg></div>
+            </div>
+
+            <header class="topbar">
+              <div class="container">
+                <div class="pill-bar">
+                  <span class="brand">FlexType Studio</span>
+                  <button class="ic-btn" id="open-theme-dlg" type="button" title="Accent Theme" aria-label="Accent Theme">
+                    <svg class="svg-ic"><use href="#ic-palette"/></svg>
+                  </button>
+                  <button class="ic-btn theme-toggle" id="theme-btn" type="button" title="Toggle Dark Mode" aria-label="Toggle Theme">
+                    <svg class="svg-ic morph-theme-svg" viewBox="0 0 24 24" aria-hidden="true"><g id="tm-rays"><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/></g><g id="tm-body-wrap"><path id="tm-body" fill="currentColor" d=""/></g></svg>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <main class="container">
+              <section class="panel fx-reveal is-in">
+                <div class="panel-head">
+                  <div>
+                    <h1>ভেরিয়েবল ফন্ট কাস্টমাইজার</h1>
+                    <p class="muted">যেকোনো ফন্ট ও স্লাইডার বদলালেই পুরো ওয়েবসাইটের সব লেখা সাথে সাথে সেই ফন্টে পরিবর্তিত হবে।</p>
+                  </div>
+                  <button class="btn btn-tonal" id="reset-btn" type="button">রিসেট করুন</button>
+                </div>
+
+                <div class="font-pills" id="font-pills"></div>
+                <div class="sliders-grid" id="sliders-grid"></div>
+              </section>
+
+              <section class="panel fx-reveal">
+                <div class="panel-head">
+                  <h2>লাইভ প্রিভিউ</h2>
+                  <span class="chip" id="active-font-badge">Google Sans Flex</span>
+                </div>
+                <div class="preview-box" id="preview-box" contenteditable="true" spellcheck="false">
+                  Expressive Rounded Typography 0123456789 — Smooth curves &amp; dynamic weight.
+                </div>
+                <p class="preview-sub">
+                  The quick brown fox jumps over the lazy dog. Aa Bb Cc Gg Qq Rr &amp; @ #
+                </p>
+
+                <div class="download-row">
+                  <button class="btn btn-fill" id="download-instanced-ttf" type="button">
+                    <svg class="svg-ic"><use href="#ic-download"/></svg>
+                    কাস্টমাইজড TTF ফন্ট ডাউনলোড
+                  </button>
+                  <button class="btn btn-tonal" id="download-variable-ttf" type="button">মূল ভেরিয়েবল TTF ডাউনলোড</button>
+                  <button class="btn btn-ter" id="download-css" type="button">CSS ডাউনলোড</button>
+                </div>
+                <p class="status-line" id="export-status"></p>
+              </section>
+            </main>
+
+            <dialog class="m3-dialog" id="theme-dlg" aria-labelledby="theme-dlg-h">
+              <div class="dlg-inner">
+                <button class="dlg-close" type="button" data-close aria-label="Close">
+                  <svg class="svg-ic"><use href="#ic-close"/></svg>
+                </button>
+                <h3 id="theme-dlg-h">অ্যাকসেন্ট থিম নির্বাচন করুন</h3>
+                <div class="swatch-list">
+                  <button class="swatch-btn is-active" data-pick-accent="purple" style="background:#78527c" aria-label="Purple"></button>
+                  <button class="swatch-btn" data-pick-accent="blue" style="background:#3f5c96" aria-label="Blue"></button>
+                  <button class="swatch-btn" data-pick-accent="green" style="background:#2f6a43" aria-label="Green"></button>
+                  <button class="swatch-btn" data-pick-accent="pink" style="background:#8c455c" aria-label="Pink"></button>
+                  <button class="swatch-btn" data-pick-accent="orange" style="background:#904d2c" aria-label="Orange"></button>
+                  <button class="swatch-btn" data-pick-accent="teal" style="background:#126b65" aria-label="Teal"></button>
+                </div>
+              </div>
+            </dialog>
+
+            <script>
+              (() => {
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const AXIS_LABELS = {
+                  wght: 'Weight (পুরুত্ব)',
+                  wdth: 'Width (প্রস্থ)',
+                  opsz: 'Optical Size (অপটিক্যাল সাইজ)',
+                  GRAD: 'Grade (গ্রেড)',
+                  slnt: 'Slant (হেলানো ভাব)',
+                  ROND: 'Roundness (গোলাকার ভাব)',
+                  CASL: 'Casual (ক্যাজুয়াল)',
+                  CRSV: 'Cursive (কার্সিভ)',
+                  MONO: 'Monospace (মনোস্পেস)',
+                  SOFT: 'Softness (নমনীয়তা)',
+                  WONK: 'Wonky (স্টাইল)'
+                };
+
+                let FONTS = [
+                  {
+                    id: 'google-sans-flex',
+                    name: 'Google Sans Flex',
+                    family: '"Google Sans Flex", system-ui, sans-serif',
+                    file: 'assets/fonts/google-sans-flex.ttf',
+                    cssUrl: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap',
+                    axes: {
+                      wght: { min: 1, max: 1000, step: 1, default: 450 },
+                      ROND: { min: 0, max: 100, step: 1, default: 100 },
+                      wdth: { min: 25, max: 151, step: 1, default: 100 },
+                      opsz: { min: 6, max: 144, step: 1, default: 24 },
+                      GRAD: { min: 0, max: 100, step: 1, default: 0 },
+                      slnt: { min: -10, max: 0, step: 0.5, default: 0 }
+                    }
+                  }
+                ];
+
+                let currentFont = FONTS[0];
+                let previewSize = 38;
+                let values = {};
+                const loadedFontFaces = new Set();
+
+                const pillsEl = document.getElementById('font-pills');
+                const gridEl = document.getElementById('sliders-grid');
+                const badgeEl = document.getElementById('active-font-badge');
+                const fontLink = document.getElementById('dynamic-font-link');
+                const statusEl = document.getElementById('export-status');
+
+                function resetValues() {
+                  values = {};
+                  for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
+                    values[tag] = cfg.default ?? cfg.def ?? cfg.min;
+                  }
+                  previewSize = 38;
+                }
+
+                async function ensureFontLoaded(fontObj) {
+                  if (fontObj.cssUrl) {
+                    fontLink.href = fontObj.cssUrl;
+                  }
+                  if (fontObj.file && !loadedFontFaces.has(fontObj.id)) {
+                    try {
+                      const face = new FontFace(fontObj.name, `url(${fontObj.file})`);
+                      await face.load();
+                      document.fonts.add(face);
+                      loadedFontFaces.add(fontObj.id);
+                    } catch {}
+                  }
+                }
+
+                function paintTrack(wrap, input) {
+                  const min = Number(input.min), max = Number(input.max), val = Number(input.value);
+                  const pct = ((val - min) / Math.max(0.0001, max - min)) * 100;
+                  wrap.querySelector('.m3-track-active').style.width = `${pct}%`;
+                  wrap.querySelector('.m3-track-inactive').style.width = `${Math.max(0, 100 - pct)}%`;
+                  wrap.querySelector('.m3-thumb').style.left = `${pct}%`;
+                }
+
+                function applyTypographyToWholeSite() {
+                  const entries = Object.entries(values);
+                  const fvs = entries.map(([k, v]) => `"${k}" ${v}`).join(', ');
+                  const headFvs = entries.map(([k, v]) => {
+                    if (k === 'wght') {
+                      const maxW = currentFont.axes.wght?.max ?? 900;
+                      return `"wght" ${Math.min(maxW, Number(v) + 220)}`;
+                    }
+                    if (k === 'opsz') {
+                      const maxO = currentFont.axes.opsz?.max ?? 72;
+                      return `"opsz" ${Math.min(maxO, Math.max(Number(v), 48))}`;
+                    }
+                    return `"${k}" ${v}`;
+                  }).join(', ');
+
+                  const rootStyle = document.documentElement.style;
+                  rootStyle.setProperty('--font-main', currentFont.family);
+                  rootStyle.setProperty('--f-preview-size', `${previewSize}px`);
+                  rootStyle.setProperty('--f-fvs', fvs || 'normal');
+                  rootStyle.setProperty('--f-head-fvs', headFvs || fvs || 'normal');
+                  badgeEl.textContent = currentFont.name;
+                }
+
+                function makeSliderCard(label, tag, min, max, step, val, unit, onChange) {
+                  const row = document.createElement('div');
+                  row.className = 'ctl-row';
+                  row.innerHTML = `
+                    <div class="ctl-label">
+                      <span>${label}</span>
+                      <b>${val}${unit}</b>
+                    </div>
+                    <div class="m3-slider">
+                      <span class="m3-track-active"></span>
+                      <span class="m3-track-inactive"></span>
+                      <span class="m3-thumb"></span>
+                      <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${tag}">
+                    </div>`;
+                  const wrap = row.querySelector('.m3-slider');
+                  const input = row.querySelector('input');
+                  const out = row.querySelector('b');
+                  paintTrack(wrap, input);
+                  input.addEventListener('pointerdown', () => wrap.classList.add('is-dragging'), { passive: true });
+                  ['pointerup', 'pointercancel', 'blur'].forEach(ev =>
+                    input.addEventListener(ev, () => wrap.classList.remove('is-dragging'), { passive: true })
+                  );
+                  input.addEventListener('input', () => {
+                    out.textContent = `${input.value}${unit}`;
+                    paintTrack(wrap, input);
+                    onChange(Number(input.value));
+                    applyTypographyToWholeSite();
+                  });
+                  return row;
+                }
+
+                function renderPills() {
+                  pillsEl.innerHTML = '';
+                  FONTS.forEach((f) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'font-pill';
+                    b.textContent = f.name;
+                    b.setAttribute('aria-pressed', f.id === currentFont.id ? 'true' : 'false');
+                    b.addEventListener('click', async () => {
+                      currentFont = f;
+                      await ensureFontLoaded(f);
+                      resetValues();
+                      renderPills();
+                      renderSliders();
+                    });
+                    pillsEl.appendChild(b);
+                  });
+
+                  const uploadLbl = document.createElement('label');
+                  uploadLbl.className = 'font-pill';
+                  uploadLbl.innerHTML = '+ নিজের ফন্ট যোগ করুন<input id="local-font-input" type="file" accept=".ttf,.otf,.woff2" hidden>';
+                  uploadLbl.querySelector('input').addEventListener('change', async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const cleanName = file.name.replace(/\.(ttf|otf|woff2)$/i, '');
+                    const blobUrl = URL.createObjectURL(file);
+                    const face = new FontFace(cleanName, `url(${blobUrl})`);
+                    await face.load();
+                    document.fonts.add(face);
+                    const custom = {
+                      id: cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                      name: cleanName,
+                      family: `"${cleanName}", system-ui, sans-serif`,
+                      file: blobUrl,
+                      cssUrl: '',
+                      axes: {
+                        wght: { min: 100, max: 1000, step: 1, default: 450 },
+                        ROND: { min: 0, max: 100, step: 1, default: 100 },
+                        wdth: { min: 25, max: 151, step: 1, default: 100 },
+                        opsz: { min: 6, max: 144, step: 1, default: 24 },
+                        GRAD: { min: -200, max: 150, step: 1, default: 0 },
+                        slnt: { min: -15, max: 0, step: 0.5, default: 0 }
+                      }
+                    };
+                    FONTS.push(custom);
+                    currentFont = custom;
+                    resetValues();
+                    renderPills();
+                    renderSliders();
+                  });
+                  pillsEl.appendChild(uploadLbl);
+                }
+
+                function renderSliders() {
+                  gridEl.innerHTML = '';
+                  gridEl.appendChild(
+                    makeSliderCard('Preview Size (প্রিভিউ আকার)', 'size', 18, 76, 1, previewSize, 'px', (v) => { previewSize = v; })
+                  );
+                  for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
+                    const label = `${AXIS_LABELS[tag] || tag} (${tag})`;
+                    gridEl.appendChild(
+                      makeSliderCard(label, tag, cfg.min, cfg.max, cfg.step, values[tag], '', (v) => { values[tag] = v; })
+                    );
+                  }
+                  applyTypographyToWholeSite();
+                }
+
+                function triggerDownload(filename, blobOrText, mime) {
+                  const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type: mime });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = filename;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                }
+
+                async function fetchSourceFontBytes() {
+                  if (currentFont.file) {
+                    const res = await fetch(currentFont.file);
+                    if (res.ok) return new Uint8Array(await res.arrayBuffer());
+                  }
+                  if (currentFont.cssUrl) {
+                    const cssText = await (await fetch(currentFont.cssUrl)).text();
+                    const m = cssText.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(?:ttf|woff2))\)/);
+                    if (m) {
+                      const res = await fetch(m[1]);
+                      if (res.ok) return new Uint8Array(await res.arrayBuffer());
+                    }
+                  }
+                  throw new Error('ফন্ট সোর্স পাওয়া যায়নি।');
+                }
+
+                /* Pyodide + fontTools instancer so customized TTF downloads directly in browser */
+                let pyodideReadyPromise = null;
+                function getPyodideWithFontTools() {
+                  if (!pyodideReadyPromise) {
+                    pyodideReadyPromise = (async () => {
+                      statusEl.textContent = 'fontTools ইঞ্জিন লোড হচ্ছে (প্রথমবার কয়েক সেকেন্ড লাগবে)...';
+                      await new Promise((resolve, reject) => {
+                        const s = document.createElement('script');
+                        s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+                        s.onload = resolve;
+                        s.onerror = reject;
+                        document.head.appendChild(s);
+                      });
+                      const py = await window.loadPyodide();
+                      await py.loadPackage('micropip');
+                      await py.runPythonAsync(`
+                        import micropip
+                        await micropip.install("fonttools")
+                      `);
+                      return py;
+                    })();
+                  }
+                  return pyodideReadyPromise;
+                }
+
+                document.getElementById('download-instanced-ttf').addEventListener('click', async () => {
+                  try {
+                    const srcBytes = await fetchSourceFontBytes();
+                    const py = await getPyodideWithFontTools();
+                    statusEl.textContent = 'আপনার স্লাইডার মান অনুযায়ী কাস্টম TTF তৈরি হচ্ছে...';
+                    py.FS.writeFile('/input.ttf', srcBytes);
+                    py.globals.set('AXES_JSON', JSON.stringify(values));
+                    await py.runPythonAsync(`
+                      import json
+                      from fontTools.ttLib import TTFont
+                      from fontTools.varLib.instancer import instantiateVariableFont
+
+                      axes_req = json.loads(AXES_JSON)
+                      font = TTFont("/input.ttf")
+                      if "fvar" in font:
+                          valid_tags = {a.axisTag: (a.minValue, a.maxValue) for a in font["fvar"].axes}
+                          limits = {}
+                          for tag, val in axes_req.items():
+                              if tag in valid_tags:
+                                  lo, hi = valid_tags[tag]
+                                  limits[tag] = max(lo, min(hi, float(val)))
+                          if limits:
+                              font = instantiateVariableFont(font, limits, inplace=False)
+                      font.save("/output.ttf")
+                    `);
+                    const outBytes = py.FS.readFile('/output.ttf');
+                    triggerDownload(`${currentFont.id}-custom.ttf`, new Blob([outBytes], { type: 'font/ttf' }));
+                    statusEl.textContent = 'কাস্টমাইজড TTF ফন্ট ডাউনলোড সম্পন্ন হয়েছে।';
+                  } catch (err) {
+                    statusEl.textContent = `সমস্যা হয়েছে: ${err.message || err}`;
+                  }
+                });
+
+                document.getElementById('download-variable-ttf').addEventListener('click', async () => {
+                  try {
+                    const bytes = await fetchSourceFontBytes();
+                    triggerDownload(`${currentFont.id}-variable.ttf`, new Blob([bytes], { type: 'font/ttf' }));
+                    statusEl.textContent = 'মূল ভেরিয়েবল TTF ডাউনলোড সম্পন্ন হয়েছে।';
+                  } catch (err) {
+                    statusEl.textContent = `সমস্যা হয়েছে: ${err.message || err}`;
+                  }
+                });
+
+                document.getElementById('download-css').addEventListener('click', () => {
+                  const fvs = Object.entries(values).map(([k, v]) => `"${k}" ${v}`).join(', ');
+                  const css = `@font-face {\n  font-family: ${currentFont.name};\n  src: url('${currentFont.file || ''}') format('truetype');\n}\n\n.custom-font {\n  font-family: ${currentFont.family};\n  font-variation-settings: ${fvs};\n  font-synthesis: none;\n}\n`;
+                  triggerDownload(`${currentFont.id}-custom.css`, css, 'text/css');
+                });
+
+                document.getElementById('reset-btn').addEventListener('click', () => {
+                  resetValues();
+                  renderSliders();
+                });
+
+                /* Theme & 6 Accent Swatches + Dialog */
+                const root = document.documentElement;
+                const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                let prefs = { theme: systemTheme, accent: 'purple' };
+                try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('flextype-prefs') || '{}') }; } catch {}
+
+                function applyTheme(animate = false) {
+                  if (animate) root.classList.add('theme-anim');
+                  root.setAttribute('data-theme', prefs.theme);
+                  root.setAttribute('data-accent', prefs.accent);
+                  document.getElementById('meta-theme').content = prefs.theme === 'dark' ? '#110d11' : '#fff7fa';
+                  document.querySelectorAll('[data-pick-accent]').forEach(b =>
+                    b.classList.toggle('is-active', b.dataset.pickAccent === prefs.accent)
+                  );
+                  try { localStorage.setItem('flextype-prefs', JSON.stringify(prefs)); } catch {}
+                  if (animate) setTimeout(() => root.classList.remove('theme-anim'), 330);
+                }
+                applyTheme(false);
+
+                const themeDlg = document.getElementById('theme-dlg');
+                document.getElementById('open-theme-dlg').addEventListener('click', () => themeDlg.showModal());
+                themeDlg.querySelector('[data-close]').addEventListener('click', () => themeDlg.close());
+                themeDlg.addEventListener('click', (e) => { if (e.target === themeDlg) themeDlg.close(); });
+                document.querySelectorAll('[data-pick-accent]').forEach(b =>
+                  b.addEventListener('click', () => {
+                    prefs.accent = b.dataset.pickAccent;
+                    applyTheme(true);
+                  })
+                );
+
+                /* Copied True SVG Shape-Morphing Sun <-> Moon Spring Engine */
+                const themeBtn = document.getElementById('theme-btn');
+                const tmSvg = themeBtn?.querySelector('.morph-theme-svg');
+                const tmBody = document.getElementById('tm-body');
+                const tmBodyWrap = document.getElementById('tm-body-wrap');
+                const tmRaysGroup = document.getElementById('tm-rays');
+                const tmRayRects = tmRaysGroup ? [...tmRaysGroup.querySelectorAll('rect')] : [];
+                const TM_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
+                const TM_N = 72;
+                const TM_TILT = -33 * Math.PI / 180;
+
+                const TM_SUN_PTS = (() => {
+                  const pts = [];
+                  for (let i = 0; i < TM_N; i++) {
+                    const a = TM_TILT + (Math.PI * 2 * i) / TM_N;
+                    pts.push([12 + 4.15 * Math.cos(a), 12 + 4.15 * Math.sin(a)]);
+                  }
+                  return pts;
+                })();
+
+                const TM_MOON_PTS = (() => {
+                  const R = 9.5, rCut = 6.5, d = 7.65, tipR = 1.30;
+                  const a = R - tipR, b = rCut + tipR;
+                  const fx = (d * d + a * a - b * b) / (2 * d);
+                  const fy = Math.sqrt(a * a - fx * fx);
+                  const angOut = Math.atan2(fy, fx);
+                  const angIn = Math.atan2(fy, fx - d);
+                  const tx = d + rCut * Math.cos(angIn), ty = rCut * Math.sin(angIn);
+                  const aFilIn = Math.atan2(ty - fy, tx - fx);
+                  let da = ((angOut - aFilIn) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+                  if (da > Math.PI) da -= Math.PI * 2;
+                  const segs = [
+                    [d, 0, rCut, Math.PI, angIn],
+                    [fx, fy, tipR, aFilIn, aFilIn + da],
+                    [0, 0, R, angOut, Math.PI * 2 - angOut],
+                    [fx, -fy, tipR, -angOut, -angOut + da],
+                    [d, 0, rCut, Math.PI * 2 - angIn, Math.PI]
+                  ];
+                  const lens = segs.map(s => Math.abs(s[4] - s[3]) * s[2]);
+                  const total = lens.reduce((s, v) => s + v, 0);
+                  const cosT = Math.cos(TM_TILT), sinT = Math.sin(TM_TILT);
+                  const pts = [];
+                  for (let i = 0; i < TM_N; i++) {
+                    const target = (i / TM_N) * total;
+                    let acc = 0;
+                    for (let j = 0; j < segs.length; j++) {
+                      const [cx, cy, r, a0, a1] = segs[j], L = lens[j];
+                      if (target <= acc + L + 1e-6 || j === segs.length - 1) {
+                        const u = L > 0 ? Math.min(1, Math.max(0, (target - acc) / L)) : 0;
+                        const ang = a0 + (a1 - a0) * u;
+                        const x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
+                        pts.push([12 + x * cosT - y * sinT + 0.45, 12 + x * sinT + y * cosT - 0.1]);
+                        break;
+                      }
+                      acc += L;
+                    }
+                  }
+                  return pts;
+                })();
+
+                function tmPtsToPath(pts) {
+                  let d = `M${pts[0][0].toFixed(2)},${pts[0][1].toFixed(2)}`;
+                  for (let i = 0; i < TM_N; i++) {
+                    const a = pts[(i + TM_N - 1) % TM_N], b = pts[i], c = pts[(i + 1) % TM_N], e = pts[(i + 2) % TM_N];
+                    d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(2)},${(b[1] + (c[1] - a[1]) / 6).toFixed(2)} ` +
+                         `${(c[0] - (e[0] - b[0]) / 6).toFixed(2)},${(c[1] - (e[1] - b[1]) / 6).toFixed(2)} ` +
+                         `${c[0].toFixed(2)},${c[1].toFixed(2)}`;
+                  }
+                  return d + 'Z';
+                }
+
+                let tmP = prefs.theme === 'dark' ? 0 : 1, tmV = 0, tmTarget = tmP;
+                let tmDip = 0, tmDipV = 0, tmScale = 1, tmScaleV = 0, tmRaf = 0, tmLast = 0;
+
+                function renderSunMoon(p, dipY = 0, scale = 1) {
+                  if (!tmBody) return;
+                  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+                  const smooth = (t) => t * t * (3 - 2 * t);
+                  if (tmSvg) {
+                    tmSvg.style.transform = `translate3d(0, ${clamp(dipY, -1.2, 2.2).toFixed(2)}px, 0) scale(${clamp(scale, 0.80, 1.18).toFixed(4)})`;
+                  }
+                  const m = clamp(p, -0.12, 1.12);
+                  const curPts = new Array(TM_N);
+                  for (let i = 0; i < TM_N; i++) {
+                    const sPt = TM_SUN_PTS[i], mPt = TM_MOON_PTS[i];
+                    curPts[i] = [sPt[0] + (mPt[0] - sPt[0]) * m, sPt[1] + (mPt[1] - sPt[1]) * m];
+                  }
+                  tmBody.setAttribute('d', tmPtsToPath(curPts));
+                  if (tmBodyWrap) tmBodyWrap.setAttribute('transform', `rotate(${((1 - p) * -44).toFixed(2)} 12 12)`);
+
+                  const sRaw = clamp((0.76 - p) / 0.76, 0, 1.22);
+                  const s = sRaw <= 1 ? smooth(sRaw) : 1 + (sRaw - 1) * 0.65;
+                  const stretch = sRaw <= 1 ? smooth(clamp((sRaw - 0.28) / 0.72, 0, 1)) : 1 + (sRaw - 1) * 0.6;
+                  const thick = s <= 0.02 ? 0 : 2.1 * Math.min(1.10, Math.pow(Math.max(0, s), 0.52));
+                  const pillLen = thick + 1.65 * Math.max(0, stretch);
+                  const orbitMid = 3.2 + 5.45 * s;
+                  const rayRotDeg = p * 54;
+
+                  for (let i = 0; i < tmRayRects.length; i++) {
+                    const rc = tmRayRects[i];
+                    if (thick <= 0.08) {
+                      rc.style.opacity = '0';
+                      rc.setAttribute('width', '0');
+                      rc.setAttribute('height', '0');
+                    } else {
+                      const deg = TM_ANGLES[i] + rayRotDeg;
+                      const rad = deg * Math.PI / 180;
+                      const cx = 12 + Math.cos(rad) * orbitMid;
+                      const cy = 12 + Math.sin(rad) * orbitMid;
+                      rc.style.opacity = String(Math.min(1, s * 2.2));
+                      rc.setAttribute('x', (-pillLen / 2).toFixed(2));
+                      rc.setAttribute('y', (-thick / 2).toFixed(2));
+                      rc.setAttribute('width', pillLen.toFixed(2));
+                      rc.setAttribute('height', thick.toFixed(2));
+                      rc.setAttribute('rx', (thick / 2).toFixed(2));
+                      rc.setAttribute('ry', (thick / 2).toFixed(2));
+                      rc.setAttribute('transform', `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${deg.toFixed(2)})`);
+                    }
+                  }
+                }
+
+                function stepSunMoon(now) {
+                  let frameDt = Math.min(0.036, Math.max(0.002, (now - tmLast) / 1000));
+                  tmLast = now;
+                  while (frameDt > 0) {
+                    const dt = Math.min(0.004, frameDt);
+                    frameDt -= dt;
+                    tmV += ((tmTarget - tmP) * 110 - tmV * 9.8) * dt;
+                    tmP += tmV * dt;
+                    tmDipV += ((0 - tmDip) * 185 - tmDipV * 13.5) * dt;
+                    tmDip += tmDipV * dt;
+                    tmScaleV += ((1 - tmScale) * 185 - tmScaleV * 11.2) * dt;
+                    tmScale += tmScaleV * dt;
+                  }
+                  renderSunMoon(tmP, tmDip, tmScale);
+                  if (Math.abs(tmTarget - tmP) < 0.0005 && Math.abs(tmV) < 0.003 && Math.abs(1 - tmScale) < 0.0008) {
+                    tmP = tmTarget; tmV = 0; tmDip = 0; tmDipV = 0; tmScale = 1; tmScaleV = 0;
+                    renderSunMoon(tmP, 0, 1);
+                    tmRaf = 0;
+                  } else {
+                    tmRaf = requestAnimationFrame(stepSunMoon);
+                  }
+                }
+
+                renderSunMoon(tmP, 0, 1);
+                themeBtn.addEventListener('click', () => {
+                  prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+                  applyTheme(true);
+                  tmTarget = prefs.theme === 'dark' ? 0 : 1;
+                  if (reduceMotion) {
+                    tmP = tmTarget;
+                    renderSunMoon(tmP, 0, 1);
+                  } else {
+                    tmDipV = 28; tmScale = 0.86; tmScaleV = 2.6;
+                    if (!tmRaf) {
+                      tmLast = performance.now();
+                      tmRaf = requestAnimationFrame(stepSunMoon);
+                    }
+                  }
+                });
+
+                /* Ambient polar blobs morphing on scroll */
+                function buildBlob(lobes, amp, phase) {
+                  const pts = 72, coords = [];
+                  for (let i = 0; i < pts; i++) {
+                    const t = (Math.PI * 2 * i) / pts;
+                    const r = 0.94 * (1 + amp * Math.cos(lobes * (t + phase))) / (1 + amp);
+                    coords.push([r * Math.cos(t), r * Math.sin(t)]);
+                  }
+                  let d = `M${coords[0][0].toFixed(3)},${coords[0][1].toFixed(3)}`;
+                  for (let i = 0; i < pts; i++) {
+                    const a = coords[(i + pts - 1) % pts], b = coords[i], c = coords[(i + 1) % pts], e = coords[(i + 2) % pts];
+                    d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(3)},${(b[1] + (c[1] - a[1]) / 6).toFixed(3)} ` +
+                         `${(c[0] - (e[0] - b[0]) / 6).toFixed(3)},${(c[1] - (e[1] - b[1]) / 6).toFixed(3)} ` +
+                         `${c[0].toFixed(3)},${c[1].toFixed(3)}`;
+                  }
+                  return d + 'Z';
+                }
+                const ambA = document.getElementById('amb-path-a');
+                const ambB = document.getElementById('amb-path-b');
+                function paintAmbient() {
+                  const y = window.scrollY || 0;
+                  ambA.setAttribute('d', buildBlob(8, 0.1, y * 0.002));
+                  ambB.setAttribute('d', buildBlob(6, 0.12, -y * 0.002));
+                }
+                paintAmbient();
+                if (!reduceMotion) window.addEventListener('scroll', paintAmbient, { passive: true });
+
+                const io = new IntersectionObserver((entries) => {
+                  entries.forEach((en) => {
+                    if (en.isIntersecting) {
+                      en.target.classList.add('is-in');
+                      io.unobserve(en.target);
+                    }
+                  });
+                }, { threshold: 0.08 });
+                document.querySelectorAll('.fx-reveal').forEach((el) => io.observe(el));
+
+                async function boot() {
+                  try {
+                    const res = await fetch('data/fonts.json', { cache: 'no-cache' });
+                    if (res.ok) {
+                      const d = await res.json();
+                      if (Array.isArray(d.fonts) && d.fonts.length) {
+                        FONTS = d.fonts;
+                        currentFont = FONTS.find(f => f.id === 'google-sans-flex') || FONTS[0];
+                      }
+                    }
+                  } catch {}
+                  await ensureFontLoaded(currentFont);
+                  resetValues();
+                  renderPills();
+                  renderSliders();
+                }
+                boot();
+              })();
+            </script>
+          </body>
+          </html>
+          """
+          import textwrap
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(textwrap.dedent(html).lstrip())
+          print("Generated index.html")
+
+      - name: Commit all generated files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/fonts data/fonts.json
+          git add index.html assets/fonts data/fonts.json
           if git diff --cached --quiet; then
-            echo "No font changes to commit."
+            echo "No changes to commit."
           else
-            git commit -m "chore: import variable flex fonts and axis manifest"
+            git commit -m "chore: build FlexType Studio index.html and import variable fonts"
             git push
           fi
