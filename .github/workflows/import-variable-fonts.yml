@@ -1,4 +1,4 @@
-name: Sync Variable Fonts, Copy/Paste Style & Font Viewer
+name: Sync Variable Fonts, Copy/Paste Style, OTF Export & Font Viewer
 
 on:
   workflow_dispatch:
@@ -17,6 +17,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install fontTools and brotli
+        run: python -m pip install --upgrade pip fonttools brotli
 
       - name: Import open-source variable fonts and update data/fonts.json
         env:
@@ -160,10 +163,10 @@ jobs:
                       os.remove(rel_path)
 
           with open("data/fonts.json", "w", encoding="utf-8") as mf:
-              json.dump({"version": 4, "fonts": manifest_fonts}, mf, indent=2)
+              json.dump({"version": 5, "fonts": manifest_fonts}, mf, indent=2)
           print(f"Saved data/fonts.json with {len(manifest_fonts)} fonts.")
 
-      - name: Patch index.html with Copy/Paste Style and Font Viewer
+      - name: Patch index.html with OTF Support, Copy/Paste Style, and Font Viewer
         shell: python
         run: |
           import re
@@ -180,6 +183,9 @@ jobs:
                   print(f"Anchor not found: {anchor}", file=sys.stderr)
                   sys.exit(1)
               return src.replace(anchor, block + "\n" + anchor, 1)
+
+          # Update import label to explicitly mention .ttf / .otf
+          html = html.replace("<span>Import Font (.ttf)</span>", "<span>Import Font (.ttf / .otf)</span>")
 
           svg_block = r'''<!-- === FLEXTYPE EXTRA ICONS START === -->
                 <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.1 8.3 1 12c1.1 3.7 5.5 7 11 7s9.9-3.3 11-7c-1.1-3.7-5.5-7-11-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z"/></symbol>
@@ -361,7 +367,14 @@ jobs:
                 </div>
                 <!-- === STYLE ACTION ROW END === -->'''
 
-          viewer_and_dlg_html = r'''<!-- === FONT VIEWER HTML START === -->
+          otf_btn_block = r'''<!-- === OTF DOWNLOAD BTN START === -->
+                  <button class="btn btn-fill" id="download-instanced-otf" type="button">
+                    <svg class="svg-ic"><use href="#ic-download"/></svg>
+                    <span>Download Custom OTF</span>
+                  </button>
+                  <!-- === OTF DOWNLOAD BTN END === -->'''
+
+          viewer_html = r'''<!-- === FONT VIEWER HTML START === -->
               <!-- Material You Expressive Font Viewer & Inspector -->
               <section class="panel fx-reveal fx-pop" id="font-viewer-sec" data-ambient="blue:gem7">
                 <div class="panel-head">
@@ -447,7 +460,104 @@ jobs:
             <!-- === PASTE DIALOG HTML END === -->'''
 
           js_block = r'''/* === FLEXTYPE EXTRA JS START === */
-                /* 8. Copy Style & Paste Style System */
+                /* 8. Download Custom OTF (Direct CFF2 Instancing or TrueType glyf -> OpenType CFF Conversion) */
+                (() => {
+                  const otfBtn = document.getElementById('download-instanced-otf');
+                  if (!otfBtn) return;
+
+                  otfBtn.addEventListener('click', async () => {
+                    const t0 = performance.now();
+                    const filename = buildCustomFilename('otf');
+                    try {
+                      const srcBytes = await fetchSourceBytes();
+                      const py = await loadPyodideFallback();
+                      statusEl.textContent = 'Generating valid OpenType CFF (.otf) font...';
+                      py.FS.writeFile('/in_otf_src', srcBytes);
+                      py.globals.set('AXES_JSON', JSON.stringify(values));
+                      py.globals.set('OUT_FAMILY', currentFont.name.replace(/\s*\(Imported\)$/, '').trim());
+
+                      await py.runPythonAsync(`
+                        import json
+                        from fontTools.ttLib import TTFont, newTable
+                        from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
+                        from fontTools.fontBuilder import FontBuilder
+                        from fontTools.pens.recordingPen import DecomposingRecordingPen
+                        from fontTools.pens.qu2cuPen import Qu2CuPen
+                        from fontTools.pens.t2CharStringPen import T2CharStringPen
+
+                        axes_req = json.loads(AXES_JSON)
+                        font = TTFont("/in_otf_src")
+
+                        if "fvar" in font:
+                            limits = {
+                                a.axisTag: max(a.minValue, min(a.maxValue, float(axes_req[a.axisTag])))
+                                for a in font["fvar"].axes if a.axisTag in axes_req
+                            }
+                            if limits:
+                                font = instantiateVariableFont(
+                                    font,
+                                    limits,
+                                    overlap=OverlapMode.KEEP_AND_SET_FLAGS,
+                                    inplace=False,
+                                )
+                                if "wght" in limits and "OS/2" in font:
+                                    font["OS/2"].usWeightClass = max(100, min(900, int(round(limits["wght"]))))
+
+                        # If TrueType outlines (glyf), convert to genuine OpenType CFF (.otf)
+                        if "glyf" in font:
+                            glyph_order = font.getGlyphOrder()
+                            glyph_set = font.getGlyphSet()
+                            hmtx = font["hmtx"].metrics
+                            charstrings = {}
+                            for gname in glyph_order:
+                                width = hmtx[gname][0] if gname in hmtx else 0
+                                rec = DecomposingRecordingPen(glyph_set)
+                                glyph_set[gname].draw(rec)
+                                t2_pen = T2CharStringPen(width, None)
+                                qu2cu_pen = Qu2CuPen(t2_pen, max_err=1.0, all_cubic=True)
+                                rec.replay(qu2cu_pen)
+                                charstrings[gname] = t2_pen.getCharString()
+
+                            ps_name = "".join(ch for ch in OUT_FAMILY if ch.isalnum()) or "CustomFont"
+                            fb = FontBuilder(font["head"].unitsPerEm, isTTF=False)
+                            fb.setupGlyphOrder(glyph_order)
+                            fb.setupCFF(
+                                ps_name,
+                                {"FullName": OUT_FAMILY, "FamilyName": OUT_FAMILY},
+                                charstrings,
+                                {},
+                            )
+                            font["CFF "] = fb.font["CFF "]
+                            for tag in ("glyf", "loca", "cvt ", "fpgm", "prep", "gasp", "LTSH", "hdmx", "VDMX"):
+                                if tag in font:
+                                    del font[tag]
+                            font.sfntVersion = "OTTO"
+                            maxp = newTable("maxp")
+                            maxp.tableVersion = 0x00005000
+                            maxp.numGlyphs = len(glyph_order)
+                            font["maxp"] = maxp
+                            if "post" in font:
+                                font["post"].formatType = 3.0
+
+                        font.save("/out.otf")
+                      `);
+
+                      const outBytes = py.FS.readFile('/out.otf');
+                      if (!isValidTtfBytes(outBytes)) {
+                        throw new Error('Generated OTF did not pass validation.');
+                      }
+
+                      triggerDownload(filename, new Blob([outBytes], { type: 'font/otf' }));
+                      const kb = Math.round(outBytes.byteLength / 1024);
+                      const ms = Math.round(performance.now() - t0);
+                      statusEl.textContent = 'Downloaded ' + filename + ' (' + kb + ' KB) in ' + ms + ' ms.';
+                    } catch (err) {
+                      statusEl.textContent = 'OTF export failed: ' + ((err && err.message) || err);
+                    }
+                  });
+                })();
+
+                /* 9. Copy Style & Paste Style System */
                 (() => {
                   const okToast = document.getElementById('ok-toast');
                   const copyBtn = document.getElementById('copy-style-btn');
@@ -508,12 +618,12 @@ jobs:
                       if (payload.isLocal) {
                         showWarning(
                           'Import Custom Font First',
-                          'Please import "' + label + '" using "Import Font (.ttf)" first, then paste this style to apply it.'
+                          'Please import "' + label + '" using "Import Font (.ttf / .otf)" first, then paste this style to apply it.'
                         );
                       } else {
                         showWarning(
                           'Font Not Found',
-                          '"' + label + '" is not available in this studio. Import its variable TTF file first.'
+                          '"' + label + '" is not available in this studio. Import its variable font file first.'
                         );
                       }
                       return false;
@@ -590,7 +700,7 @@ jobs:
                   }
                 })();
 
-                /* 9. Material You Expressive Font Viewer & Inspector */
+                /* 10. Material You Expressive Font Viewer & Inspector */
                 (() => {
                   const dropzone = document.getElementById('fv-dropzone');
                   const fileInput = document.getElementById('fv-input');
@@ -874,7 +984,15 @@ jobs:
               if anchor_upload in html:
                   html = html.replace(anchor_upload, anchor_upload + "\n" + paste_btn_block, 1)
 
-          html = upsert(html, "<!-- === FONT VIEWER HTML START === -->", "<!-- === FONT VIEWER HTML END === -->", viewer_and_dlg_html, "</main>")
+          # Add Download Custom OTF button right after Download Custom TTF button
+          if "<!-- === OTF DOWNLOAD BTN START === -->" in html:
+              html = upsert(html, "<!-- === OTF DOWNLOAD BTN START === -->", "<!-- === OTF DOWNLOAD BTN END === -->", otf_btn_block, "<!-- === OTF DOWNLOAD BTN START === -->")
+          else:
+              ttf_btn_anchor = '<span>Download Custom TTF</span>\n                  </button>'
+              if ttf_btn_anchor in html:
+                  html = html.replace(ttf_btn_anchor, ttf_btn_anchor + "\n" + otf_btn_block, 1)
+
+          html = upsert(html, "<!-- === FONT VIEWER HTML START === -->", "<!-- === FONT VIEWER HTML END === -->", viewer_html, "</main>")
           html = upsert(html, "<!-- === PASTE DIALOG HTML START === -->", "<!-- === PASTE DIALOG HTML END === -->", paste_dialog_html, '<div class="warn-toast"')
           html = upsert(html, "/* === FLEXTYPE EXTRA JS START === */", "/* === FLEXTYPE EXTRA JS END === */", js_block, "boot();")
 
@@ -890,6 +1008,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "feat: add 25+ OFL variable fonts, Copy/Paste Style system, and Font Viewer"
+            git commit -m "feat: fix fontTools install, add OTF export/import, Copy/Paste Style, and Font Viewer"
             git push
           fi
