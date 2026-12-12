@@ -1,4 +1,4 @@
-name: Update FlexType Studio UI & TTF Export
+name: Add Material You Font Viewer Section
 
 on:
   workflow_dispatch:
@@ -7,1820 +7,535 @@ permissions:
   contents: write
 
 jobs:
-  update-ui:
+  add-font-viewer:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Update index.html with M3 Font Dialog, Per-Slider Reset, Warning Toast & Valid TTF Export
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Inject Material You Expressive Font Viewer into index.html
+        shell: python
         run: |
-          cat << 'EOF' > index.html
-          <!DOCTYPE html>
-          <html lang="en" data-theme="dark" data-accent="purple">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-            <title>FlexType Studio — Variable Font Customizer</title>
-            <meta name="description" content="Customize and export valid static TTF fonts from variable fonts with Material You Expressive controls.">
-            <meta name="color-scheme" content="light dark" id="meta-scheme">
-            <meta name="theme-color" content="#110d11" id="meta-theme">
-            <link rel="preconnect" href="https://fonts.googleapis.com">
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&display=swap">
+          import re
+          import sys
 
-            <script>
-              document.documentElement.classList.add('has-js');
-              try {
-                const savedPrefs = JSON.parse(localStorage.getItem('flextype-prefs') || '{}');
-                const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                const initialTheme = (savedPrefs.theme === 'dark' || savedPrefs.theme === 'light') ? savedPrefs.theme : systemTheme;
-                document.documentElement.setAttribute('data-theme', initialTheme);
-                if (savedPrefs.accent) {
-                  document.documentElement.setAttribute('data-accent', savedPrefs.accent);
-                }
-              } catch {}
-            </script>
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
 
-            <style>
-              :root {
-                color-scheme: light;
-                --bg: #fff7fa;
-                --ink: #352d35;
-                --ink-muted: #665c65;
-                --surf-low: #fcf0f8;
-                --surf: #f7eaf3;
-                --surf-high: #f1e5ee;
-                --surf-highest: #eadce7;
-                --line: #827781;
+          SVG_MARKER_S = "<!-- === FONT VIEWER ICONS START === -->"
+          SVG_MARKER_E = "<!-- === FONT VIEWER ICONS END === -->"
+          CSS_MARKER_S = "/* === FONT VIEWER CSS START === */"
+          CSS_MARKER_E = "/* === FONT VIEWER CSS END === */"
+          HTML_MARKER_S = "<!-- === FONT VIEWER HTML START === -->"
+          HTML_MARKER_E = "<!-- === FONT VIEWER HTML END === -->"
+          JS_MARKER_S = "/* === FONT VIEWER JS START === */"
+          JS_MARKER_E = "/* === FONT VIEWER JS END === */"
 
-                --pri: #78527c;
-                --on-pri: #fff7fa;
-                --pri-c: #f5c5f7;
-                --on-pri-c: #5d3862;
-                --sec-c: #f4dbf2;
-                --on-sec-c: #5c495c;
-                --ter-c: #ffd9df;
-                --on-ter-c: #693843;
+          svg_block = f"""{SVG_MARKER_S}
+                <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.1 8.3 1 12c1.1 3.7 5.5 7 11 7s9.9-3.3 11-7c-1.1-3.7-5.5-7-11-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z"/></symbol>
+                <symbol id="ic-info" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 14a1 1 0 1 1-2 0v-5a1 1 0 1 1 2 0v5Zm-1-7.6a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"/></symbol>
+                {SVG_MARKER_E}"""
 
-                --err-bg: #ffdad6;
-                --err-ink: #690005;
-                --err-accent: #ba1a1a;
-
-                --font-main: "Google Sans Flex", system-ui, -apple-system, sans-serif;
-                --f-size: 14.5px;
-                --f-preview-size: 36px;
-                --f-fvs: "wght" 450, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 18;
-                --f-head-fvs: "wght" 710, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 72;
-                --f-btn-fvs: "wght" 660, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 24;
-              }
-
-              [data-accent="blue"]   { --pri: #3f5c96; --pri-c: #d6e2ff; --on-pri-c: #1c3567; --sec-c: #dce3f9; --on-sec-c: #39445e; }
-              [data-accent="green"]  { --pri: #2f6a43; --pri-c: #b6f1c3; --on-pri-c: #124825; --sec-c: #d3e9d6; --on-sec-c: #324b37; }
-              [data-accent="pink"]   { --pri: #8c455c; --pri-c: #ffd9e2; --on-pri-c: #5d2034; --sec-c: #f6dce2; --on-sec-c: #573a42; }
-              [data-accent="orange"] { --pri: #904d2c; --pri-c: #ffdbca; --on-pri-c: #5c280e; --sec-c: #f7dfd3; --on-sec-c: #5c4033; }
-              [data-accent="teal"]   { --pri: #126b65; --pri-c: #a8f0e9; --on-pri-c: #004f4a; --sec-c: #cce8e4; --on-sec-c: #2b4c49; }
-
-              .tone-purple { --ac: #f5c5f7; --on-ac: #5e3a63; --ap: #78527c; --on-ap: #fff7fa; }
-              .tone-blue   { --ac: #b6ccff; --on-ac: #2d426d; --ap: #4a5f8b; --on-ap: #f9f8ff; }
-              .tone-green  { --ac: #bbefc2; --on-ac: #2b5a38; --ap: #3a6945; --on-ap: #e8ffe8; }
-              .tone-orange { --ac: #ffb192; --on-ac: #633019; --ap: #8b5037; --on-ap: #fff7f5; }
-              .tone-teal   { --ac: #a8f0e9; --on-ac: #025c57; --ap: #1c6a65; --on-ap: #e1fffb; }
-
-              html[data-theme="dark"] {
-                color-scheme: dark;
-                --bg: #110d11;
-                --ink: #f0e1ec;
-                --ink-muted: #b4a7b1;
-                --surf-low: #171217;
-                --surf: #1e181e;
-                --surf-high: #251f25;
-                --surf-highest: #312931;
-                --line: #7d727c;
-
-                --pri: #e0bbe1;
-                --on-pri: #4e3252;
-                --pri-c: #644667;
-                --on-pri-c: #fed7ff;
-                --sec-c: #463647;
-                --on-sec-c: #d3bdd2;
-                --ter-c: #693843;
-                --on-ter-c: #ffd9df;
-
-                --err-bg: #601410;
-                --err-ink: #ffdad6;
-                --err-accent: #ffb4ab;
-              }
-              html[data-theme="dark"][data-accent="blue"]   { --pri: #aec6ff; --on-pri: #142c5c; --pri-c: #2d467a; --on-pri-c: #d6e2ff; }
-              html[data-theme="dark"][data-accent="green"]  { --pri: #9ad4a8; --on-pri: #0f3a1d; --pri-c: #205230; --on-pri-c: #b6f1c3; }
-              html[data-theme="dark"][data-accent="pink"]   { --pri: #ffb1c5; --on-pri: #56182c; --pri-c: #732f45; --on-pri-c: #ffd9e2; }
-              html[data-theme="dark"][data-accent="orange"] { --pri: #ffb595; --on-pri: #54220a; --pri-c: #73391d; --on-pri-c: #ffdbca; }
-              html[data-theme="dark"][data-accent="teal"]   { --pri: #88d6ce; --on-pri: #003b37; --pri-c: #00544f; --on-pri-c: #a8f0e9; }
-              html[data-theme="dark"] .tone-purple { --ac: #644667; --on-ac: #fed7ff; --ap: #e0bbe1; --on-ap: #4e3252; }
-              html[data-theme="dark"] .tone-blue   { --ac: #435274; --on-ac: #d9e3ff; --ap: #b7c6ee; --on-ap: #304060; }
-              html[data-theme="dark"] .tone-green  { --ac: #375a3e; --on-ac: #c5edc9; --ap: #a9d0ad; --on-ap: #25472d; }
-              html[data-theme="dark"] .tone-orange { --ac: #754733; --on-ac: #ffdccf; --ap: #f8b89f; --on-ap: #603523; }
-              html[data-theme="dark"] .tone-teal   { --ac: #265b57; --on-ac: #b8eee8; --ap: #9bd0cb; --on-ap: #0e4844; }
-
-              *, *::before, *::after {
-                box-sizing: border-box;
-                -webkit-tap-highlight-color: transparent;
-              }
-              html {
-                font-size: var(--f-size);
-                scroll-behavior: smooth;
-                scroll-padding-top: 96px;
-                -webkit-text-size-adjust: 100%;
-              }
-              body, button, input, select, textarea, label {
-                font-family: var(--font-main);
-                font-synthesis: none;
-                font-variation-settings: var(--f-fvs);
-              }
-              h1, h2, h3, .brand {
-                margin: 0;
-                letter-spacing: -0.02em;
-                font-variation-settings: var(--f-head-fvs);
-              }
-              .btn { font-variation-settings: var(--f-btn-fvs); }
-              body {
-                margin: 0;
-                background: var(--bg);
-                color: var(--ink);
-                line-height: 1.6;
-                padding-bottom: 72px;
-              }
-              html.theme-anim, html.theme-anim * {
-                transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease !important;
-              }
-              html.page-paused *, html.page-paused *::before, html.page-paused *::after {
-                animation-play-state: paused !important;
-              }
-
-              .svg-ic { width: 1.32em; height: 1.32em; flex: none; fill: currentColor; stroke: none; }
-              .morph-theme-svg { width: 24px; height: 24px; overflow: visible; pointer-events: none; }
-
-              /* 3-Layer Scroll-Driven Morphing Ambient Background */
-              .ambient-canvas {
-                position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-                contain: layout style paint;
-              }
-              .ambient-canvas > div { position: absolute; }
-              .ambient-canvas svg { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.48; fill: var(--pri-c); }
-              .ambient-canvas g { transform-origin: 0 0; }
-              .amb-a { width: clamp(320px, 50vw, 740px); right: calc(clamp(320px, 50vw, 740px) * -0.34); top: 6vh; }
-              .amb-b { width: clamp(220px, 30vw, 430px); left: calc(clamp(220px, 30vw, 430px) * -0.36); bottom: -6vh; }
-              .amb-c { width: clamp(96px, 11vw, 175px); right: 7vw; bottom: 12vh; }
-
-              .container { max-width: 960px; margin: 0 auto; padding-inline: 20px; }
-              :focus-visible { outline: 3px solid var(--pri); outline-offset: 3px; border-radius: 12px; }
-
-              /* Floating Material You Expressive Top Bar */
-              .topbar { position: sticky; top: 0; z-index: 40; padding: 12px 0; }
-              .pill-bar {
-                display: flex; align-items: center; gap: 8px;
+          css_block = f"""{CSS_MARKER_S}
+              /* Material You Expressive Font Viewer & Inspector */
+              .fv-dropzone {{
                 background: var(--surf-high);
-                border-radius: 999px;
-                padding: 8px 12px;
-              }
-              .brand { margin-right: auto; padding-left: 10px; font-size: 1.18rem; white-space: nowrap; }
-
-              .ic-btn, .btn, .dlg-close, .upload-pill, .font-picker-btn, .font-opt, .mini-reset {
-                border: 0; cursor: pointer;
-                border-radius: 28px;
-                user-select: none; -webkit-user-select: none;
-                touch-action: manipulation;
-                transform-origin: center center;
-              }
-              html.has-js :is(.btn, .upload-pill, .font-picker-btn, .font-opt, .ic-btn, .dlg-close):not(.fx-reveal) {
-                transition: background-color 0.22s ease, color 0.22s ease !important;
-              }
-              .ic-btn {
-                display: inline-grid; place-items: center;
-                width: 44px; height: 44px;
-                background: transparent; color: var(--ink); flex: none;
-              }
-              @media (hover: hover) and (pointer: fine) {
-                .ic-btn:hover { background: var(--sec-c); }
-              }
-              .ic-btn .svg-ic { width: 24px; height: 24px; }
-
-              .btn {
-                display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-                min-height: 54px; padding: 12px 24px; font-size: 1.04rem; text-decoration: none;
-              }
-              .btn-fill { background: var(--pri); color: var(--on-pri); }
-              .btn-tonal { background: var(--sec-c); color: var(--on-sec-c); }
-              .btn-ter { background: var(--ter-c); color: var(--on-ter-c); }
-              .btn-block { width: 100%; }
-
-              /* Hero Intro Wave */
-              .hero-head { padding: 18px 0 8px; }
-              .hero-head h1 { font-size: clamp(1.9rem, 3.8vw, 2.85rem); line-height: 1.08; }
-              .hero-head h1 .hl { color: var(--pri); }
-              .hero-lead { font-size: 1.04rem; color: var(--ink-muted); margin: 10px 0 0; max-width: 40em; }
-
-              html.has-js .hero-head h1:not(.hero-ready),
-              html.has-js .hero-head .hero-lead:not(.hero-ready) { opacity: 0; }
-              .hero-word { display: inline-block; white-space: nowrap; }
-              .hero-ch {
-                display: inline-block; transform-origin: 50% 75%;
-                animation: heroCharWave 0.64s cubic-bezier(0.22, 1.28, 0.36, 1) var(--d, 0ms) both;
-              }
-              .hero-wd {
-                display: inline-block;
-                animation: heroWordWave 0.54s cubic-bezier(0.22, 1.12, 0.36, 1) var(--d, 0ms) both;
-              }
-              .hero-block-in {
-                animation: heroBlockRise 0.62s cubic-bezier(0.22, 1.22, 0.36, 1) var(--d, 0ms) both;
-              }
-              @keyframes heroCharWave {
-                0% { opacity: 0; transform: translate3d(0, 16px, 0) rotate(9.5deg) scale(0.92); }
-                100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-              }
-              @keyframes heroWordWave {
-                0% { opacity: 0; transform: translate3d(0, 11px, 0); }
-                100% { opacity: 1; transform: translate3d(0, 0, 0); }
-              }
-              @keyframes heroBlockRise {
-                0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.97); }
-                100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-              }
-
-              /* Top Pill Font Selector Bar */
-              .font-bar-card {
-                background: var(--surf);
-                border-radius: 32px;
-                padding: 14px 16px;
-                margin-top: 14px;
+                border: 2px dashed var(--line);
+                border-radius: 26px;
+                padding: 20px;
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
-                gap: 10px;
-              }
-              .font-picker-btn {
-                flex: 1 1 260px;
-                min-height: 50px;
-                padding: 12px 18px 12px 20px;
-                background: var(--surf-high);
-                color: var(--ink);
-                display: flex;
-                align-items: center;
                 justify-content: space-between;
                 gap: 12px;
-                font-size: 1rem;
-                text-align: left;
-              }
-              .font-picker-meta {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                min-width: 0;
-              }
-              .font-picker-label {
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-              }
-              .font-picker-chev {
-                width: 20px; height: 20px; fill: var(--ink-muted); flex: none;
-              }
-              .upload-pill {
-                display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-                background: var(--sec-c); color: var(--on-sec-c);
-                min-height: 50px; padding: 10px 20px; font-size: 0.96rem; white-space: nowrap;
-              }
-
-              /* Panels */
-              .panel {
-                background: var(--surf);
-                border-radius: 34px;
-                padding: 24px;
-                margin-top: 18px;
-                display: flex;
-                flex-direction: column;
-                gap: 14px;
-              }
-              .panel-head {
-                display: flex; flex-wrap: wrap;
-                align-items: center; justify-content: space-between;
-                gap: 10px;
-              }
-              h2 { font-size: 1.25rem; }
-              .muted { color: var(--ink-muted); font-size: 0.94rem; margin: 0; }
-
-              /* Exact M3 Expressive Gap Sliders + Per-Slider Reset Pill */
-              .sliders-stack { display: flex; flex-direction: column; gap: 12px; }
-              .ctl-row {
-                display: flex; flex-direction: column; gap: 12px;
-                background: var(--surf-high); padding: 16px 18px;
-                border-radius: 24px;
-              }
-              .ctl-label {
-                display: flex; justify-content: space-between; align-items: center;
-                font-size: 0.96rem; gap: 10px;
-              }
-              .ctl-right {
-                display: inline-flex; align-items: center; gap: 6px; flex: none;
-              }
-              .ctl-label b {
-                background: var(--pri-c); color: var(--on-pri-c);
-                padding: 3px 12px; border-radius: 999px;
-                font-size: 0.84rem; font-variant-numeric: tabular-nums;
-              }
-              .mini-reset {
+                transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+              }}
+              .fv-dropzone.is-over {{
+                border-color: var(--pri);
                 background: var(--sec-c);
-                color: var(--on-sec-c);
-                padding: 3px 11px;
-                border-radius: 999px;
-                font-size: 0.8rem;
-                line-height: 1.35;
-                animation: miniPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-                transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease;
-              }
-              .mini-reset[hidden] { display: none; }
-              .mini-reset:active { transform: scale(0.9); }
-              @keyframes miniPop {
-                from { opacity: 0; transform: scale(0.76); }
-                to { opacity: 1; transform: scale(1); }
-              }
-
-              .m3-slider { position: relative; height: 28px; display: flex; align-items: center; }
-              .m3-track-active {
-                position: absolute; left: 0; height: 14px; border-radius: 999px;
-                background: var(--pri); pointer-events: none;
-              }
-              .m3-track-inactive {
-                position: absolute; height: 14px; border-radius: 999px;
-                background: var(--surf-highest); pointer-events: none;
-              }
-              .m3-thumb {
-                position: absolute; top: 50%; width: 5px; height: 26px; border-radius: 999px;
-                background: var(--pri); transform: translate(-50%, -50%);
-                pointer-events: none;
-                transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-              }
-              .m3-slider.is-dragging .m3-thumb { transform: translate(-50%, -50%) scaleX(1.38) scaleY(1.1); }
-              .m3-slider input[type="range"] {
-                position: absolute; inset: 0; width: 100%; height: 100%;
-                margin: 0; opacity: 0; cursor: pointer; z-index: 3; touch-action: pan-y;
-              }
-
-              /* Preview & Export */
-              .chip {
-                display: inline-block; padding: 4px 12px; border-radius: 999px;
-                font-size: 0.84rem; background: var(--pri-c); color: var(--on-pri-c);
-              }
-              .preview-box {
-                background: var(--bg);
-                border-radius: 26px;
-                padding: 26px 22px;
-                min-height: 160px;
-                outline: none;
-                font-size: var(--f-preview-size);
-                line-height: 1.24;
-                word-break: break-word;
-              }
-              .preview-sub { margin: 0; color: var(--ink-muted); font-size: 1rem; }
-              .filename-pill {
-                background: var(--surf-high);
-                color: var(--ink-muted);
-                border-radius: 18px;
-                padding: 10px 14px;
-                font-size: 0.84rem;
-                word-break: break-all;
-              }
-              .filename-pill strong { color: var(--ink); }
-
-              .download-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-                gap: 10px;
-              }
-              .status-line { margin: 0; font-size: 0.88rem; color: var(--ink-muted); min-height: 1.3em; }
-
-              /* Material You Expressive Dialogs (Theme & Font Picker) */
-              dialog.m3-dialog {
-                border: 0; padding: 0; background: transparent;
-                max-width: min(92vw, 440px); width: 100%; color: var(--ink);
-              }
-              dialog.m3-dialog::backdrop { background: rgba(16, 10, 16, 0.58); }
-              dialog.m3-dialog[open] { animation: dlgPop 0.34s cubic-bezier(0.34, 1.38, 0.42, 1); }
-              @keyframes dlgPop { from { opacity: 0; transform: translateY(18px) scale(0.94); } to { opacity: 1; transform: none; } }
-              .dlg-inner {
-                position: relative; background: var(--surf);
-                border-radius: 34px; padding: 24px;
-                display: flex; flex-direction: column; gap: 14px;
-                max-height: 82vh; overflow-y: auto;
-              }
-              .dlg-close {
-                position: absolute; top: 16px; right: 16px;
-                width: 38px; height: 38px; border-radius: 999px;
-                background: var(--surf-highest); color: var(--ink);
-                display: grid; place-items: center;
-              }
-              .swatch-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding-top: 4px; }
-              .swatch-btn {
-                width: 100%; aspect-ratio: 1; max-width: 44px; justify-self: center;
-                border-radius: 50%; border: 3px solid transparent; cursor: pointer;
-                transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.22s;
-              }
-              .swatch-btn.is-active { border-color: var(--ink); border-radius: 13px; transform: scale(1.08); }
-
-              /* Material You Expressive Font Picker List */
-              .font-list {
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-                margin-top: 4px;
-              }
-              .font-opt {
-                width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 12px;
-                padding: 14px 18px;
-                border-radius: 22px;
-                background: var(--surf-high);
-                color: var(--ink);
-                text-align: left;
-              }
-              .font-opt.is-selected {
-                background: var(--pri-c);
-                color: var(--on-pri-c);
-              }
-              .font-opt-info {
+                transform: scale(0.985);
+              }}
+              .fv-drop-copy {{
                 display: flex;
                 flex-direction: column;
                 gap: 2px;
-                min-width: 0;
-              }
-              .font-opt-name {
-                font-size: 1.02rem;
-                line-height: 1.2;
-              }
-              .font-opt-axes {
-                font-size: 0.78rem;
-                opacity: 0.78;
-              }
-              .font-opt-radio {
-                width: 22px;
-                height: 22px;
-                border-radius: 50%;
-                border: 2px solid currentColor;
-                display: grid;
-                place-items: center;
-                flex: none;
-              }
-              .font-opt.is-selected .font-opt-radio::after {
-                content: "";
-                width: 10px;
-                height: 10px;
-                border-radius: 50%;
-                background: currentColor;
-              }
-
-              /* Red Bottom Warning Popup for Non-Variable Fonts */
-              .warn-toast {
-                position: fixed;
-                left: 50%;
-                bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-                transform: translate(-50%, 140%);
-                z-index: 90;
-                width: min(92vw, 480px);
-                background: var(--err-bg);
-                color: var(--err-ink);
-                border: 1.5px solid var(--err-accent);
+                min-width: 200px;
+                flex: 1;
+              }}
+              .fv-drop-copy strong {{ font-size: 1rem; }}
+              .fv-drop-copy span {{ font-size: 0.86rem; color: var(--ink-muted); }}
+              .fv-actions {{
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+              }}
+              .fv-actions .btn {{
+                min-height: 46px;
+                padding: 10px 18px;
+                font-size: 0.94rem;
+              }}
+              .fv-body[hidden] {{ display: none; }}
+              .fv-body {{
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+              }}
+              .fv-specimen {{
+                background: var(--bg);
                 border-radius: 26px;
+                padding: 22px 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+              }}
+              .fv-editable {{
+                outline: none;
+                font-size: var(--fv-size, 34px);
+                line-height: 1.24;
+                word-break: break-word;
+                font-synthesis: none;
+              }}
+              .fv-waterfall {{
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                padding-top: 12px;
+                border-top: 1px solid var(--surf-highest);
+                font-synthesis: none;
+              }}
+              .fv-wf-row {{
+                display: flex;
+                align-items: baseline;
+                gap: 12px;
+              }}
+              .fv-wf-tag {{
+                font-family: var(--font-main);
+                font-size: 0.74rem;
+                color: var(--ink-muted);
+                min-width: 34px;
+                font-variant-numeric: tabular-nums;
+              }}
+              .fv-wf-text {{
+                word-break: break-word;
+                line-height: 1.3;
+              }}
+              .fv-meta-grid {{
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+                gap: 10px;
+              }}
+              .fv-stat {{
+                background: var(--surf-high);
+                border-radius: 22px;
                 padding: 14px 16px;
                 display: flex;
-                align-items: center;
-                gap: 12px;
-                box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
-                opacity: 0;
-                pointer-events: none;
-                transition: transform 0.42s cubic-bezier(0.34, 1.4, 0.42, 1), opacity 0.25s ease;
-              }
-              .warn-toast.is-shown {
-                transform: translate(-50%, 0);
-                opacity: 1;
-                pointer-events: auto;
-              }
-              .warn-ic {
-                width: 36px; height: 36px; border-radius: 50%;
-                background: var(--err-accent); color: #fff;
-                display: grid; place-items: center; flex: none;
-              }
-              .warn-ic .svg-ic { width: 20px; height: 20px; }
-              .warn-body { flex: 1; min-width: 0; }
-              .warn-body strong { display: block; font-size: 0.94rem; line-height: 1.25; }
-              .warn-body span { display: block; font-size: 0.82rem; opacity: 0.92; margin-top: 2px; }
-              .warn-dismiss {
-                border: 0; background: transparent; color: inherit;
-                width: 34px; height: 34px; border-radius: 50%;
-                display: grid; place-items: center; cursor: pointer; flex: none;
-              }
+                flex-direction: column;
+                gap: 4px;
+              }}
+              .fv-stat small {{
+                font-size: 0.78rem;
+                color: var(--ink-muted);
+              }}
+              .fv-stat strong {{
+                font-size: 0.96rem;
+                word-break: break-word;
+                line-height: 1.3;
+              }}
+              .fv-axes-wrap {{
+                background: var(--surf-high);
+                border-radius: 22px;
+                padding: 14px 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+              }}
+              .fv-axes-wrap[hidden] {{ display: none; }}
+              .fv-axes-wrap small {{
+                font-size: 0.8rem;
+                color: var(--ink-muted);
+              }}
+              .fv-axis-chips {{
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+              }}
+              .fv-axis-chip {{
+                background: var(--pri-c);
+                color: var(--on-pri-c);
+                padding: 4px 11px;
+                border-radius: 999px;
+                font-size: 0.8rem;
+                font-variant-numeric: tabular-nums;
+              }}
+              .fv-legal {{
+                background: var(--surf-high);
+                border-radius: 22px;
+                padding: 14px 16px;
+                font-size: 0.82rem;
+                color: var(--ink-muted);
+                line-height: 1.5;
+                word-break: break-word;
+              }}
+              .fv-legal[hidden] {{ display: none; }}
+              .fv-legal strong {{ color: var(--ink); display: block; margin-bottom: 4px; }}
+              {CSS_MARKER_E}"""
 
-              /* Spring Scroll Reveal */
-              html.has-js .fx-reveal { opacity: 0; transform: translate3d(0, 26px, 0); }
-              html.has-js .fx-reveal.is-in {
-                opacity: 1; transform: none;
-                transition: opacity 0.5s cubic-bezier(0.2, 0, 0, 1), transform 0.62s cubic-bezier(0.34, 1.32, 0.42, 1);
-              }
-              html.has-js .fx-reveal.fx-pop { transform: translate3d(0, 34px, 0) scale(0.94); }
-              html.has-js .fx-reveal.fx-pop.is-in {
-                opacity: 1; transform: none;
-                transition: opacity 0.45s cubic-bezier(0.2, 0, 0, 1), transform 0.7s cubic-bezier(0.34, 1.4, 0.42, 1);
-              }
-              @media (prefers-reduced-motion: reduce) {
-                *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-                html.has-js .fx-reveal, html.has-js .hero-head h1, html.has-js .hero-head .hero-lead { opacity: 1 !important; transform: none !important; }
-              }
-            </style>
-          </head>
-          <body>
-            <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-              <defs>
-                <symbol id="ic-palette" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.23-1.15-.63-1.6a1.5 1.5 0 0 1 1.13-2.4H17a5 5 0 0 0 5-5C22 5.58 17.52 2 12 2ZM6.5 11.5A1.5 1.5 0 1 1 8 10a1.5 1.5 0 0 1-1.5 1.5Zm3-4A1.5 1.5 0 1 1 11 6a1.5 1.5 0 0 1-1.5 1.5Zm5 0A1.5 1.5 0 1 1 16 6a1.5 1.5 0 0 1-1.5 1.5Zm3 4A1.5 1.5 0 1 1 19 10a1.5 1.5 0 0 1-1.5 1.5Z"/></symbol>
-                <symbol id="ic-close" viewBox="0 0 24 24"><path d="M18.3 5.71a1.1 1.1 0 0 0-1.56 0L12 10.45 7.26 5.71a1.1 1.1 0 0 0-1.56 1.56L10.45 12l-4.74 4.74a1.1 1.1 0 1 0 1.56 1.56L12 13.55l4.74 4.74a1.1 1.1 0 0 0 1.56-1.56L13.55 12l4.74-4.74a1.1 1.1 0 0 0 0-1.55Z"/></symbol>
-                <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.59l2.3-2.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 1.4-1.42l2.3 2.3V4a1 1 0 0 1 1-1ZM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></symbol>
-                <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M12 16a1 1 0 0 1-1-1V6.41L8.7 8.7a1 1 0 1 1-1.4-1.42l4-4a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1-1.4 1.42L13 6.41V15a1 1 0 0 1-1 1ZM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></symbol>
-                <symbol id="ic-warn" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0ZM12 9a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-4a1 1 0 0 1 1-1Zm0 8.75a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"/></symbol>
-              </defs>
-            </svg>
-
-            <!-- 3-Layer Scroll-Driven Morphing Ambient Shapes -->
-            <div class="ambient-canvas" aria-hidden="true">
-              <div class="amb-a"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path></path></g></svg></div>
-              <div class="amb-b"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path></path></g></svg></div>
-              <div class="amb-c"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path></path></g></svg></div>
-            </div>
-
-            <header class="topbar">
-              <div class="container">
-                <div class="pill-bar">
-                  <span class="brand">FlexType Studio</span>
-                  <button class="ic-btn" id="open-theme-dlg" type="button" title="Accent Theme" aria-label="Accent Theme">
-                    <svg class="svg-ic"><use href="#ic-palette"/></svg>
-                  </button>
-                  <button class="ic-btn theme-toggle" id="theme-btn" type="button" title="Toggle Dark Mode" aria-label="Toggle Theme">
-                    <svg class="svg-ic morph-theme-svg" viewBox="0 0 24 24" aria-hidden="true"><g id="tm-rays"><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/><rect x="0" y="0" width="0" height="0" rx="0" ry="0" fill="currentColor"/></g><g id="tm-body-wrap"><path id="tm-body" fill="currentColor" d=""/></g></svg>
-                  </button>
-                </div>
-              </div>
-            </header>
-
-            <main class="container">
-              <section class="hero-head" data-ambient="purple:sun8">
-                <h1>Variable <span class="hl">Font Studio</span></h1>
-                <p class="hero-lead">Pick any variable font, fine-tune its axes with live site-wide typography, and export a valid customized TTF font.</p>
-              </section>
-
-              <!-- Top Pill Font Selector Bar -->
-              <section class="font-bar-card" id="font-bar-card" data-ambient="teal:clover4" aria-label="Font Selector">
-                <button class="font-picker-btn" id="open-font-dlg" type="button" aria-haspopup="dialog" aria-controls="font-dlg">
-                  <span class="font-picker-meta">
-                    <span class="font-picker-label" id="picker-font-name">Google Sans Flex</span>
-                  </span>
-                  <svg class="font-picker-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.3 8.8a1.1 1.1 0 0 1 1.56 0L12 12.94l4.14-4.14a1.1 1.1 0 1 1 1.56 1.56l-4.92 4.92a1.1 1.1 0 0 1-1.56 0L6.3 10.36a1.1 1.1 0 0 1 0-1.56Z"/></svg>
-                </button>
-                <label class="upload-pill">
-                  <svg class="svg-ic"><use href="#ic-upload"/></svg>
-                  <span>Import Font (.ttf)</span>
-                  <input id="local-font-input" type="file" accept=".ttf,.otf,.woff2" hidden>
-                </label>
-              </section>
-
-              <!-- Typography & Variable Axis Sliders Panel -->
-              <section class="panel fx-reveal fx-pop" data-ambient="green:petal9">
+          html_block = f"""{HTML_MARKER_S}
+              <!-- Material You Expressive Font Viewer & Inspector -->
+              <section class="panel fx-reveal fx-pop" id="font-viewer-sec" data-ambient="blue:gem7">
                 <div class="panel-head">
                   <div>
-                    <h2>Typography &amp; Style</h2>
-                    <p class="muted">Changes apply live across the entire page.</p>
+                    <h2>Font Viewer &amp; Inspector</h2>
+                    <p class="muted">Import any static or variable font to preview specimens and inspect metadata.</p>
                   </div>
-                  <span class="chip" id="active-font-badge">Google Sans Flex</span>
+                  <span class="chip" id="fv-type-badge">Static &amp; Variable</span>
                 </div>
 
-                <div class="sliders-stack" id="sliders-stack"></div>
-
-                <button class="btn btn-tonal btn-block" id="reset-btn" type="button">Reset Font Defaults</button>
-              </section>
-
-              <!-- Live Preview & Valid TTF Export Panel -->
-              <section class="panel fx-reveal fx-pop" data-ambient="orange:blossom6">
-                <div class="panel-head">
-                  <h2>Live Preview &amp; Export</h2>
-                  <span class="chip" id="engine-badge">Ready</span>
+                <div class="fv-dropzone" id="fv-dropzone">
+                  <div class="fv-drop-copy">
+                    <strong id="fv-file-title">Drop a font file here or browse</strong>
+                    <span id="fv-file-sub">Supports .ttf, .otf, .woff, and .woff2 without changing the page font.</span>
+                  </div>
+                  <div class="fv-actions">
+                    <label class="btn btn-fill">
+                      <svg class="svg-ic"><use href="#ic-upload"/></svg>
+                      <span>Open Font</span>
+                      <input id="fv-input" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+                    </label>
+                    <button class="btn btn-tonal" id="fv-inspect-active" type="button">
+                      <svg class="svg-ic"><use href="#ic-eye"/></svg>
+                      <span>Inspect Active Font</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div class="preview-box" id="preview-box" contenteditable="true" spellcheck="false">
-                  Expressive Variable Typography 0123456789 — Smooth curves &amp; dynamic weight.
-                </div>
-                <p class="preview-sub">
-                  The quick brown fox jumps over the lazy dog. Aa Bb Cc Gg Qq Rr &amp; @ #
-                </p>
-
-                <div class="filename-pill">
-                  Output filename: <strong id="output-filename">GoogleSansFlex-Rounded-100-Weight-450.ttf</strong>
-                </div>
-
-                <div class="download-grid">
-                  <button class="btn btn-fill" id="download-instanced-ttf" type="button">
-                    <svg class="svg-ic"><use href="#ic-download"/></svg>
-                    <span>Download Custom TTF</span>
-                  </button>
-                  <button class="btn btn-tonal" id="download-variable-ttf" type="button">
-                    <svg class="svg-ic"><use href="#ic-download"/></svg>
-                    <span>Original Variable TTF</span>
-                  </button>
-                  <button class="btn btn-ter" id="download-css" type="button">Download CSS</button>
-                </div>
-                <p class="status-line" id="export-status" aria-live="polite"></p>
-              </section>
-            </main>
-
-            <!-- Material You Expressive Font Picker Dialog -->
-            <dialog class="m3-dialog" id="font-dlg" aria-labelledby="font-dlg-h">
-              <div class="dlg-inner">
-                <button class="dlg-close" type="button" data-close aria-label="Close">
-                  <svg class="svg-ic"><use href="#ic-close"/></svg>
-                </button>
-                <h3 id="font-dlg-h">Choose Variable Font</h3>
-                <div class="font-list" id="font-list" role="listbox" aria-label="Available variable fonts"></div>
-              </div>
-            </dialog>
-
-            <!-- Material You Expressive Accent Theme Dialog -->
-            <dialog class="m3-dialog" id="theme-dlg" aria-labelledby="theme-dlg-h">
-              <div class="dlg-inner">
-                <button class="dlg-close" type="button" data-close aria-label="Close">
-                  <svg class="svg-ic"><use href="#ic-close"/></svg>
-                </button>
-                <h3 id="theme-dlg-h">Accent Theme</h3>
-                <div class="swatch-list">
-                  <button class="swatch-btn is-active" data-pick-accent="purple" style="background:#78527c" aria-label="Purple"></button>
-                  <button class="swatch-btn" data-pick-accent="blue" style="background:#3f5c96" aria-label="Blue"></button>
-                  <button class="swatch-btn" data-pick-accent="green" style="background:#2f6a43" aria-label="Green"></button>
-                  <button class="swatch-btn" data-pick-accent="pink" style="background:#8c455c" aria-label="Pink"></button>
-                  <button class="swatch-btn" data-pick-accent="orange" style="background:#904d2c" aria-label="Orange"></button>
-                  <button class="swatch-btn" data-pick-accent="teal" style="background:#126b65" aria-label="Teal"></button>
-                </div>
-              </div>
-            </dialog>
-
-            <!-- Red Bottom Warning Popup for Non-Variable Fonts -->
-            <div class="warn-toast" id="warn-toast" role="alert" aria-live="assertive">
-              <span class="warn-ic"><svg class="svg-ic"><use href="#ic-warn"/></svg></span>
-              <div class="warn-body">
-                <strong id="warn-title">Not a Variable Font</strong>
-                <span id="warn-msg">This font has no customizable variable axes and cannot be edited here.</span>
-              </div>
-              <button class="warn-dismiss" id="warn-dismiss" type="button" aria-label="Dismiss warning">
-                <svg class="svg-ic"><use href="#ic-close"/></svg>
-              </button>
-            </div>
-
-            <script>
-              (() => {
-                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-                /* 0. Crisp Brightness-Slider Haptic Engine */
-                let lastHapticAt = 0;
-                function triggerHaptic(pattern = 5, minInterval = 22) {
-                  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
-                  const now = performance.now();
-                  if (minInterval > 0 && now - lastHapticAt < minInterval) return;
-                  lastHapticAt = now;
-                  try { navigator.vibrate(pattern); } catch {}
-                }
-
-                /* Red Warning Popup Controller */
-                const warnToast = document.getElementById('warn-toast');
-                const warnTitle = document.getElementById('warn-title');
-                const warnMsg = document.getElementById('warn-msg');
-                let warnTimer = 0;
-                function showWarning(title, message) {
-                  clearTimeout(warnTimer);
-                  warnTitle.textContent = title;
-                  warnMsg.textContent = message;
-                  warnToast.classList.add('is-shown');
-                  triggerHaptic([18, 45, 18], 0);
-                  warnTimer = setTimeout(() => warnToast.classList.remove('is-shown'), 5200);
-                }
-                document.getElementById('warn-dismiss').addEventListener('click', () => {
-                  clearTimeout(warnTimer);
-                  warnToast.classList.remove('is-shown');
-                });
-
-                /* 1. Buttery Sub-Stepped Material 3 Expressive Spring Physics */
-                const PILL_SEL = '.btn, .upload-pill, .font-picker-btn, .font-opt';
-                const CIRCLE_SEL = '.ic-btn, .dlg-close';
-                const SPRING_SEL = `${PILL_SEL}, ${CIRCLE_SEL}`;
-                const springMap = new WeakMap();
-                let sizeEpoch = 0;
-                window.addEventListener('resize', () => { sizeEpoch++; }, { passive: true });
-
-                function getSpring(el) {
-                  let st = springMap.get(el);
-                  if (!st) {
-                    const isCircle = el.matches(CIRCLE_SEL);
-                    const restR = el.matches('.font-opt') ? 22 : Math.max(18, Math.round((el.offsetHeight || (isCircle ? 44 : 54)) / 2));
-                    st = {
-                      isCircle, restR, epoch: sizeEpoch,
-                      r: restR, vr: 0, targetR: restR,
-                      sx: 1, vsx: 0, targetSx: 1,
-                      sy: 1, vsy: 0, targetSy: 1,
-                      raf: 0, last: 0, holdTimer: 0, pressedAt: 0,
-                      hovered: false, pressed: false
-                    };
-                    springMap.set(el, st);
-                  } else if (st.epoch !== sizeEpoch) {
-                    st.restR = el.matches('.font-opt') ? 22 : Math.max(18, Math.round((el.offsetHeight || (st.isCircle ? 44 : 54)) / 2));
-                    st.epoch = sizeEpoch;
-                  }
-                  return st;
-                }
-
-                function runSpring(el, st) {
-                  if (reduceMotion) {
-                    st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
-                    st.vr = st.vsx = st.vsy = 0;
-                    el.style.borderRadius = `${st.r.toFixed(2)}px`;
-                    el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
-                    return;
-                  }
-                  if (st.raf) return;
-                  el.style.willChange = 'transform, border-radius';
-                  st.last = performance.now();
-                  const step = (now) => {
-                    let frameDt = Math.min(0.036, Math.max(0.002, (now - st.last) / 1000));
-                    st.last = now;
-                    const kR = st.pressed ? 210 : 155, dR = st.pressed ? 16.5 : 13.5;
-                    const kS = st.pressed ? 245 : 185, dS = st.pressed ? 16.5 : 11.2;
-                    while (frameDt > 0) {
-                      const dt = Math.min(0.004, frameDt);
-                      frameDt -= dt;
-                      st.vr += ((st.targetR - st.r) * kR - st.vr * dR) * dt;
-                      st.r += st.vr * dt;
-                      st.vsx += ((st.targetSx - st.sx) * kS - st.vsx * dS) * dt;
-                      st.sx += st.vsx * dt;
-                      st.vsy += ((st.targetSy - st.sy) * kS - st.vsy * dS) * dt;
-                      st.sy += st.vsy * dt;
-                    }
-                    el.style.borderRadius = `${Math.max(8, Math.min(st.restR + 2, st.r)).toFixed(2)}px`;
-                    el.style.transform = `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
-                    if (
-                      Math.abs(st.targetR - st.r) < 0.05 && Math.abs(st.vr) < 0.25 &&
-                      Math.abs(st.targetSx - st.sx) < 0.0005 && Math.abs(st.vsx) < 0.006 &&
-                      Math.abs(st.targetSy - st.sy) < 0.0005 && Math.abs(st.vsy) < 0.006
-                    ) {
-                      st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
-                      st.vr = st.vsx = st.vsy = 0;
-                      el.style.borderRadius = `${st.r.toFixed(2)}px`;
-                      el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
-                      el.style.willChange = '';
-                      st.raf = 0;
-                    } else {
-                      st.raf = requestAnimationFrame(step);
-                    }
-                  };
-                  st.raf = requestAnimationFrame(step);
-                }
-
-                function syncSpringTarget(el) {
-                  const st = getSpring(el);
-                  if (st.pressed) {
-                    st.targetR = st.isCircle ? 11 : 12;
-                    st.targetSx = st.isCircle ? 0.91 : 0.968;
-                    st.targetSy = st.isCircle ? 0.91 : 0.94;
-                  } else if (st.hovered) {
-                    st.targetR = st.isCircle ? 16 : 18;
-                    st.targetSx = 1.012; st.targetSy = 1.012;
-                  } else {
-                    st.targetR = st.restR;
-                    st.targetSx = 1; st.targetSy = 1;
-                  }
-                  runSpring(el, st);
-                }
-
-                let activeSpringEl = null;
-                function releaseActive(immediate = false) {
-                  if (!activeSpringEl) return;
-                  const el = activeSpringEl;
-                  activeSpringEl = null;
-                  const st = getSpring(el);
-                  const minHold = immediate ? 0 : Math.max(0, 140 - (performance.now() - st.pressedAt));
-                  clearTimeout(st.holdTimer);
-                  const finish = () => {
-                    st.pressed = false;
-                    if (!reduceMotion) { st.vsx += 0.24; st.vsy += 0.30; }
-                    syncSpringTarget(el);
-                  };
-                  if (minHold > 0) st.holdTimer = setTimeout(finish, minHold);
-                  else finish();
-                }
-
-                document.addEventListener('pointerdown', (e) => {
-                  const el = e.target.closest?.(SPRING_SEL);
-                  if (!el) return;
-                  releaseActive(true);
-                  activeSpringEl = el;
-                  const st = getSpring(el);
-                  clearTimeout(st.holdTimer);
-                  st.pressed = true;
-                  st.pressedAt = performance.now();
-                  triggerHaptic(6, 35);
-                  syncSpringTarget(el);
-                }, { passive: true });
-                document.addEventListener('pointerover', (e) => {
-                  if (e.pointerType !== 'mouse') return;
-                  const el = e.target.closest?.(SPRING_SEL);
-                  if (!el) return;
-                  const st = getSpring(el);
-                  if (!st.hovered) { st.hovered = true; syncSpringTarget(el); }
-                });
-                document.addEventListener('pointerout', (e) => {
-                  if (e.pointerType !== 'mouse') return;
-                  const el = e.target.closest?.(SPRING_SEL);
-                  if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
-                  const st = getSpring(el);
-                  if (st.hovered) { st.hovered = false; syncSpringTarget(el); }
-                });
-                ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => releaseActive(false), { passive: true }));
-                window.addEventListener('scroll', () => releaseActive(true), { passive: true });
-
-                /* 2. Hero Character & Word Wave Intro */
-                (() => {
-                  const heroH1 = document.querySelector('.hero-head h1');
-                  const heroLead = document.querySelector('.hero-head .hero-lead');
-                  const barCard = document.getElementById('font-bar-card');
-                  if (!reduceMotion && heroH1 && !heroH1.classList.contains('hero-ready')) {
-                    let chIdx = 0;
-                    const wrapTextNode = (node, target) => {
-                      node.nodeValue.split(/(\s+)/).forEach(part => {
-                        if (!part) return;
-                        if (/^\s+$/.test(part)) target.appendChild(document.createTextNode(part));
-                        else {
-                          const wSpan = document.createElement('span');
-                          wSpan.className = 'hero-word';
-                          for (const ch of part) {
-                            const cSpan = document.createElement('span');
-                            cSpan.className = 'hero-ch';
-                            cSpan.style.setProperty('--d', `${chIdx * 24}ms`);
-                            cSpan.textContent = ch;
-                            wSpan.appendChild(cSpan);
-                            chIdx++;
-                          }
-                          target.appendChild(wSpan);
-                        }
-                      });
-                    };
-                    const frag = document.createDocumentFragment();
-                    [...heroH1.childNodes].forEach(node => {
-                      if (node.nodeType === 3) wrapTextNode(node, frag);
-                      else if (node.nodeType === 1) {
-                        const clone = node.cloneNode(false);
-                        [...node.childNodes].forEach(sub => sub.nodeType === 3 ? wrapTextNode(sub, clone) : clone.appendChild(sub.cloneNode(true)));
-                        frag.appendChild(clone);
-                      }
-                    });
-                    heroH1.textContent = '';
-                    heroH1.appendChild(frag);
-                    heroH1.classList.add('hero-ready');
-                  } else if (heroH1) heroH1.classList.add('hero-ready');
-
-                  if (!reduceMotion && heroLead && !heroLead.classList.contains('hero-ready')) {
-                    const frag = document.createDocumentFragment();
-                    let wIdx = 0;
-                    heroLead.textContent.split(/(\s+)/).forEach(part => {
-                      if (!part) return;
-                      if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(part));
-                      else {
-                        const s = document.createElement('span');
-                        s.className = 'hero-wd';
-                        s.style.setProperty('--d', `${140 + wIdx * 16}ms`);
-                        s.textContent = part;
-                        frag.appendChild(s);
-                        wIdx++;
-                      }
-                    });
-                    heroLead.textContent = '';
-                    heroLead.appendChild(frag);
-                    heroLead.classList.add('hero-ready');
-                  } else if (heroLead) heroLead.classList.add('hero-ready');
-
-                  if (!reduceMotion && barCard) {
-                    barCard.style.setProperty('--d', '220ms');
-                    barCard.classList.add('hero-block-in');
-                    setTimeout(() => { barCard.classList.remove('hero-block-in'); barCard.style.removeProperty('--d'); }, 920);
-                  }
-                })();
-
-                /* 3. 3-Layer Polar-Wave Scroll-Driven Ambient Background */
-                const SHAPES = {
-                  petal9: [9, 0.058], sun8: [8, 0.105], blossom6: [6, 0.13],
-                  clover4: [4, 0.145], star10: [10, 0.085], gem7: [7, 0.09],
-                  pent5: [5, 0.072], tri3: [3, 0.135], scallo12: [12, 0.042]
-                };
-                const PTS = 72;
-                function computeRadii(name) {
-                  const out = new Array(PTS);
-                  const [lobes, amp] = SHAPES[name] || SHAPES.petal9;
-                  for (let i = 0; i < PTS; i++) {
-                    const t = (Math.PI * 2 * i) / PTS;
-                    out[i] = (1 + amp * Math.cos(lobes * (t + Math.PI / 2))) / (1 + amp);
-                  }
-                  return out;
-                }
-                function radiiToSvgPath(radii, scale = 0.96) {
-                  const coords = radii.map((r, i) => {
-                    const t = (Math.PI * 2 * i) / PTS;
-                    return [scale * r * Math.cos(t), scale * r * Math.sin(t)];
-                  });
-                  let d = `M${coords[0][0].toFixed(3)},${coords[0][1].toFixed(3)}`;
-                  for (let i = 0; i < PTS; i++) {
-                    const a = coords[(i + PTS - 1) % PTS], b = coords[i], c = coords[(i + 1) % PTS], e = coords[(i + 2) % PTS];
-                    d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(3)},${(b[1] + (c[1] - a[1]) / 6).toFixed(3)} ` +
-                         `${(c[0] - (e[0] - b[0]) / 6).toFixed(3)},${(c[1] - (e[1] - b[1]) / 6).toFixed(3)} ` +
-                         `${c[0].toFixed(3)},${c[1].toFixed(3)}`;
-                  }
-                  return d + 'Z';
-                }
-
-                (() => {
-                  const canvas = document.querySelector('.ambient-canvas');
-                  const sections = [...document.querySelectorAll('[data-ambient]')];
-                  if (!canvas || sections.length < 2) return;
-                  const pA = canvas.querySelector('.amb-a path'), pB = canvas.querySelector('.amb-b path'), pC = canvas.querySelector('.amb-c path');
-                  const gA = canvas.querySelector('.amb-a g'), gB = canvas.querySelector('.amb-b g'), gC = canvas.querySelector('.amb-c g');
-                  const radCache = {};
-                  const getRad = (name) => radCache[name] || (radCache[name] = computeRadii(name));
-                  let anchors = [], cur = 0, tgt = 0, raf = 0;
-
-                  function hexToRgb(hex) {
-                    hex = (hex || '').trim().replace('#', '');
-                    if (hex.length === 3) hex = hex.replace(/./g, '$&$&');
-                    return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) || 0);
-                  }
-                  function probeTone(tone) {
-                    const el = document.createElement('div');
-                    el.className = `tone-${tone}`; el.style.display = 'none';
-                    document.body.appendChild(el);
-                    const cs = getComputedStyle(el);
-                    const res = { ac: hexToRgb(cs.getPropertyValue('--ac')), ap: hexToRgb(cs.getPropertyValue('--ap')) };
-                    el.remove();
-                    return res;
-                  }
-                  function measure() {
-                    anchors = sections.map(sec => {
-                      const [tone, shape] = (sec.dataset.ambient || 'purple:sun8').split(':');
-                      const r = sec.getBoundingClientRect();
-                      return { y: r.top + window.scrollY + r.height / 2, shape, col: probeTone(tone) };
-                    });
-                  }
-                  const mix = (a, b, t) => a + (b - a) * t;
-                  const mixRgb = (a, b, t) => `rgb(${[0,1,2].map(i => Math.round(mix(a[i], b[i], t))).join(',')})`;
-                  const blendArr = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-                  const at = (k) => anchors[((k % anchors.length) + anchors.length) % anchors.length];
-
-                  function scrollPos() {
-                    const y = window.scrollY + innerHeight * 0.5;
-                    if (y <= anchors[0].y) return 0;
-                    for (let i = 0; i < anchors.length - 1; i++) {
-                      if (y <= anchors[i + 1].y) return i + (y - anchors[i].y) / Math.max(1, anchors[i + 1].y - anchors[i].y);
-                    }
-                    return anchors.length - 1;
-                  }
-                  function paint(f) {
-                    const i = Math.min(anchors.length - 1, Math.floor(f));
-                    let t = f - i; t = t * t * (3 - 2 * t);
-                    pA.setAttribute('d', radiiToSvgPath(blendArr(getRad(at(i).shape), getRad(at(i + 1).shape), t)));
-                    pB.setAttribute('d', radiiToSvgPath(blendArr(getRad(at(i + 2).shape), getRad(at(i + 3).shape), t)));
-                    pC.setAttribute('d', radiiToSvgPath(blendArr(getRad(at(i + 1).shape), getRad(at(i + 2).shape), t)));
-                    pA.style.fill = mixRgb(at(i).col.ac, at(i + 1).col.ac, t);
-                    pB.style.fill = mixRgb(at(i + 1).col.ap, at(i + 2).col.ap, t);
-                    pC.style.fill = mixRgb(at(i + 2).col.ac, at(i + 3).col.ac, t);
-                    gA.style.transform = `scale(${(1 + 0.035 * Math.sin(f * Math.PI)).toFixed(4)})`;
-                    gB.style.transform = `scale(${(1 - 0.03 * Math.sin(f * Math.PI)).toFixed(4)})`;
-                    gC.style.transform = `scale(${(1 + 0.025 * Math.cos(f * Math.PI)).toFixed(4)})`;
-                  }
-                  function tick() {
-                    tgt = scrollPos(); cur += (tgt - cur) * 0.14;
-                    if (Math.abs(tgt - cur) < 0.0008) cur = tgt;
-                    paint(cur);
-                    raf = cur !== tgt ? requestAnimationFrame(tick) : 0;
-                  }
-                  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
-                  measure(); cur = tgt = scrollPos(); paint(cur);
-                  if (!reduceMotion) {
-                    window.addEventListener('scroll', kick, { passive: true });
-                    window.addEventListener('resize', () => { measure(); kick(); });
-                    window.addEventListener('load', () => { measure(); kick(); });
-                  }
-                  document.addEventListener('site:theme', () => { measure(); paint(cur); });
-                })();
-
-                /* 4. Font State, Material You Expressive Picker & Per-Slider Reset */
-                const AXIS_INFO = {
-                  ROND: { label: 'Font Roundness (ROND)', short: 'Rounded', unit: '%' },
-                  wght: { label: 'Thickness (Weight)', short: 'Weight', unit: '' },
-                  wdth: { label: 'Width (Stretch)', short: 'Width', unit: '%' },
-                  slnt: { label: 'Slant (Tilt)', short: 'Slant', unit: '°' },
-                  opsz: { label: 'Optical Size (opsz)', short: 'Opsz', unit: '' },
-                  GRAD: { label: 'Grade (GRAD)', short: 'Grade', unit: '' },
-                  CASL: { label: 'Casual (CASL)', short: 'Casual', unit: '' },
-                  CRSV: { label: 'Cursive (CRSV)', short: 'Cursive', unit: '' },
-                  MONO: { label: 'Monospace (MONO)', short: 'Mono', unit: '' },
-                  SOFT: { label: 'Softness (SOFT)', short: 'Soft', unit: '' },
-                  WONK: { label: 'Wonky (WONK)', short: 'Wonk', unit: '' }
-                };
-                const AXIS_ORDER = ['ROND', 'wght', 'wdth', 'slnt', 'opsz', 'GRAD', 'CASL', 'CRSV', 'MONO', 'SOFT', 'WONK'];
-                const DEFAULT_BASE_SIZE = 14.5;
-
-                let FONTS = [
-                  {
-                    id: 'google-sans-flex',
-                    name: 'Google Sans Flex',
-                    family: '"Google Sans Flex", system-ui, -apple-system, sans-serif',
-                    file: 'assets/fonts/google-sans-flex.ttf',
-                    axes: {
-                      ROND: { min: 0, max: 100, step: 1, default: 100 },
-                      wght: { min: 1, max: 1000, step: 1, default: 450 },
-                      wdth: { min: 25, max: 151, step: 1, default: 100 },
-                      slnt: { min: -10, max: 0, step: 0.5, default: 0 },
-                      opsz: { min: 6, max: 144, step: 1, default: 18 },
-                      GRAD: { min: 0, max: 100, step: 1, default: 0 }
-                    }
-                  }
-                ];
-
-                let currentFont = FONTS[0];
-                let baseSize = DEFAULT_BASE_SIZE;
-                let values = {};
-                const loadedFonts = new Set();
-                const sliderUpdaters = [];
-
-                const pickerNameEl = document.getElementById('picker-font-name');
-                const fontDlg = document.getElementById('font-dlg');
-                const fontListEl = document.getElementById('font-list');
-                const stackEl = document.getElementById('sliders-stack');
-                const badgeEl = document.getElementById('active-font-badge');
-                const engineBadge = document.getElementById('engine-badge');
-                const outFilenameEl = document.getElementById('output-filename');
-                const statusEl = document.getElementById('export-status');
-
-                function buildCustomFilename(ext = 'ttf') {
-                  const base = currentFont.name.replace(/\s*\(Imported\)$/, '').replace(/[^a-zA-Z0-9]+/g, '');
-                  const parts = [];
-                  const keys = Object.keys(currentFont.axes || {}).sort((a, b) => {
-                    const ia = AXIS_ORDER.indexOf(a), ib = AXIS_ORDER.indexOf(b);
-                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-                  });
-                  for (const tag of keys) {
-                    const val = values[tag];
-                    const def = currentFont.axes[tag]?.default;
-                    if (tag === 'ROND' || tag === 'wght' || Number(val) !== Number(def)) {
-                      const label = AXIS_INFO[tag]?.short || tag;
-                      const cleanVal = String(val).replace(/\.0+$/, '');
-                      parts.push(`${label}-${cleanVal}`);
-                    }
-                  }
-                  const suffix = parts.length ? '-' + parts.join('-') : '-Custom';
-                  return `${base}${suffix}.${ext}`;
-                }
-
-                function parseFvarFromBuffer(buf) {
-                  try {
-                    const dv = new DataView(buf);
-                    if (buf.byteLength < 16) return null;
-                    const sig = dv.getUint32(0, false);
-                    if (sig !== 0x00010000 && sig !== 0x4F54544F && sig !== 0x74727565) return null;
-                    const numTables = dv.getUint16(4, false);
-                    for (let i = 0; i < numTables; i++) {
-                      const rec = 12 + i * 16;
-                      if (rec + 16 > buf.byteLength) break;
-                      const tag = String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3));
-                      if (tag === 'fvar') {
-                        const off = dv.getUint32(rec + 8, false);
-                        const axesOff = dv.getUint16(off + 4, false);
-                        const axisCount = dv.getUint16(off + 8, false);
-                        const axisSize = dv.getUint16(off + 10, false);
-                        if (!axisCount) return null;
-                        const axes = {};
-                        for (let a = 0; a < axisCount; a++) {
-                          const p = off + axesOff + a * axisSize;
-                          const aTag = String.fromCharCode(dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3));
-                          const min = +(dv.getInt32(p + 4, false) / 65536).toFixed(3);
-                          const def = +(dv.getInt32(p + 8, false) / 65536).toFixed(3);
-                          const max = +(dv.getInt32(p + 12, false) / 65536).toFixed(3);
-                          if (max <= min) continue;
-                          const span = max - min;
-                          axes[aTag] = { min, max, default: def, step: span <= 2 ? 0.05 : (aTag === 'slnt' ? 0.5 : 1) };
-                        }
-                        return Object.keys(axes).length ? axes : null;
-                      }
-                    }
-                  } catch {}
-                  return null;
-                }
-
-                function isValidTtfBytes(bytes) {
-                  if (!bytes || bytes.byteLength < 4096) return false;
-                  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-                  const sig = dv.getUint32(0, false);
-                  if (sig !== 0x00010000 && sig !== 0x4F54544F && sig !== 0x74727565) return false;
-                  const numTables = dv.getUint16(4, false);
-                  if (numTables < 6 || 12 + numTables * 16 > bytes.byteLength) return false;
-                  const tags = new Set();
-                  for (let i = 0; i < numTables; i++) {
-                    const rec = 12 + i * 16;
-                    tags.add(String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3)));
-                  }
-                  return tags.has('cmap') && (tags.has('glyf') || tags.has('CFF ') || tags.has('CFF2'));
-                }
-
-                function resetValues() {
-                  values = {};
-                  for (const [tag, cfg] of Object.entries(currentFont.axes || {})) {
-                    values[tag] = cfg.default ?? cfg.min;
-                  }
-                  baseSize = DEFAULT_BASE_SIZE;
-                }
-
-                async function ensureFontLoaded(fontObj) {
-                  if (!fontObj.file || loadedFonts.has(fontObj.id)) return;
-                  try {
-                    const face = new FontFace(fontObj.name, `url(${fontObj.file})`);
-                    await face.load();
-                    document.fonts.add(face);
-                    loadedFonts.add(fontObj.id);
-                  } catch {}
-                }
-
-                function paintM3Slider(wrap, input) {
-                  const min = Number(input.min), max = Number(input.max), val = Number(input.value);
-                  const pct = (val - min) / Math.max(0.0001, max - min);
-                  const w = wrap.clientWidth || 280;
-                  const cx = 3 + pct * (w - 6);
-                  const gap = 9;
-
-                  const actEl = wrap.querySelector('.m3-track-active');
-                  const inactEl = wrap.querySelector('.m3-track-inactive');
-                  const thumbEl = wrap.querySelector('.m3-thumb');
-
-                  const actW = Math.max(0, cx - gap);
-                  actEl.style.width = `${actW.toFixed(1)}px`;
-                  actEl.style.opacity = actW >= 6 ? '1' : '0';
-
-                  const inactLeft = cx + gap;
-                  const inactW = Math.max(0, w - inactLeft);
-                  inactEl.style.left = `${inactLeft.toFixed(1)}px`;
-                  inactEl.style.width = `${inactW.toFixed(1)}px`;
-                  inactEl.style.opacity = inactW >= 6 ? '1' : '0';
-
-                  thumbEl.style.left = `${cx.toFixed(1)}px`;
-                }
-
-                function applyTypographyGlobally() {
-                  const entries = Object.entries(values);
-                  const fvs = entries.map(([k, v]) => `"${k}" ${v}`).join(', ');
-                  const headFvs = entries.map(([k, v]) => {
-                    if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 250)}`;
-                    if (k === 'opsz') return `"opsz" ${Math.min(currentFont.axes.opsz?.max ?? 72, Math.max(Number(v), 48))}`;
-                    return `"${k}" ${v}`;
-                  }).join(', ');
-                  const btnFvs = entries.map(([k, v]) => {
-                    if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 200)}`;
-                    return `"${k}" ${v}`;
-                  }).join(', ');
-
-                  const rs = document.documentElement.style;
-                  rs.setProperty('--font-main', currentFont.family);
-                  rs.setProperty('--f-size', `${baseSize}px`);
-                  rs.setProperty('--f-preview-size', `${Math.round(baseSize * 2.5)}px`);
-                  rs.setProperty('--f-fvs', fvs || 'normal');
-                  rs.setProperty('--f-head-fvs', headFvs || fvs || 'normal');
-                  rs.setProperty('--f-btn-fvs', btnFvs || fvs || 'normal');
-                  badgeEl.textContent = currentFont.name;
-                  pickerNameEl.textContent = currentFont.name;
-                  outFilenameEl.textContent = buildCustomFilename('ttf');
-                }
-
-                function createSliderRow(label, min, max, step, val, defaultVal, unit, onChange) {
-                  const row = document.createElement('div');
-                  row.className = 'ctl-row';
-                  row.innerHTML = `
+                <div class="fv-body" id="fv-body" hidden>
+                  <div class="ctl-row">
                     <div class="ctl-label">
-                      <span>${label}</span>
+                      <span>Viewer Preview Size</span>
                       <span class="ctl-right">
-                        <button type="button" class="mini-reset" hidden aria-label="Reset ${label}">Reset</button>
-                        <b>${val}${unit}</b>
+                        <button type="button" class="mini-reset" id="fv-size-reset" hidden aria-label="Reset Viewer Size">Reset</button>
+                        <b id="fv-size-val">34px</b>
                       </span>
                     </div>
-                    <div class="m3-slider">
+                    <div class="m3-slider" id="fv-size-slider">
                       <span class="m3-track-active"></span>
                       <span class="m3-track-inactive"></span>
                       <span class="m3-thumb"></span>
-                      <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label}">
-                    </div>`;
-                  const wrap = row.querySelector('.m3-slider');
-                  const input = row.querySelector('input');
-                  const out = row.querySelector('b');
-                  const miniReset = row.querySelector('.mini-reset');
-                  let lastTickBucket = Math.round(((val - min) / Math.max(0.0001, max - min)) * 36);
+                      <input type="range" id="fv-size-input" min="16" max="72" step="1" value="34" aria-label="Viewer Preview Size">
+                    </div>
+                  </div>
 
-                  const syncResetVisibility = (num) => {
-                    miniReset.hidden = Math.abs(num - defaultVal) < 0.0001;
-                  };
-                  syncResetVisibility(val);
+                  <div class="fv-specimen" id="fv-specimen">
+                    <div class="fv-editable" id="fv-editable" contenteditable="true" spellcheck="false">
+                      Sphinx of black quartz, judge my vow — 0123456789
+                    </div>
+                    <div class="fv-waterfall" id="fv-waterfall">
+                      <div class="fv-wf-row"><span class="fv-wf-tag">24px</span><span class="fv-wf-text" style="font-size:24px">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz</span></div>
+                      <div class="fv-wf-row"><span class="fv-wf-tag">16px</span><span class="fv-wf-text" style="font-size:16px">The quick brown fox jumps over the lazy dog. 0123456789 !@#$%&amp;*()</span></div>
+                      <div class="fv-wf-row"><span class="fv-wf-tag">12px</span><span class="fv-wf-text" style="font-size:12px">Pack my box with five dozen liquor jugs. Good typography makes reading effortless.</span></div>
+                    </div>
+                  </div>
 
-                  const update = () => paintM3Slider(wrap, input);
-                  sliderUpdaters.push(update);
+                  <div class="fv-meta-grid" id="fv-meta-grid"></div>
 
-                  miniReset.addEventListener('click', () => {
-                    triggerHaptic(10, 0);
-                    input.value = defaultVal;
-                    out.textContent = `${defaultVal}${unit}`;
-                    update();
-                    onChange(defaultVal);
-                    syncResetVisibility(defaultVal);
-                    applyTypographyGlobally();
-                  });
+                  <div class="fv-axes-wrap" id="fv-axes-wrap" hidden>
+                    <small>Detected Variable Axes</small>
+                    <div class="fv-axis-chips" id="fv-axis-chips"></div>
+                  </div>
 
-                  input.addEventListener('pointerdown', () => {
-                    wrap.classList.add('is-dragging');
+                  <div class="fv-legal" id="fv-legal" hidden></div>
+                </div>
+              </section>
+              {HTML_MARKER_E}"""
+
+          js_block = f"""{JS_MARKER_S}
+                /* 8. Material You Expressive Font Viewer & Inspector */
+                (() => {{
+                  const dropzone = document.getElementById('fv-dropzone');
+                  const fileInput = document.getElementById('fv-input');
+                  const inspectActiveBtn = document.getElementById('fv-inspect-active');
+                  const bodyEl = document.getElementById('fv-body');
+                  const titleEl = document.getElementById('fv-file-title');
+                  const subEl = document.getElementById('fv-file-sub');
+                  const typeBadge = document.getElementById('fv-type-badge');
+                  const specimenEl = document.getElementById('fv-specimen');
+                  const editableEl = document.getElementById('fv-editable');
+                  const waterfallEl = document.getElementById('fv-waterfall');
+                  const metaGrid = document.getElementById('fv-meta-grid');
+                  const axesWrap = document.getElementById('fv-axes-wrap');
+                  const axisChips = document.getElementById('fv-axis-chips');
+                  const legalEl = document.getElementById('fv-legal');
+                  const sizeWrap = document.getElementById('fv-size-slider');
+                  const sizeInput = document.getElementById('fv-size-input');
+                  const sizeVal = document.getElementById('fv-size-val');
+                  const sizeReset = document.getElementById('fv-size-reset');
+                  if (!dropzone || !fileInput) return;
+
+                  const DEFAULT_FV_SIZE = 34;
+                  let viewerCounter = 0;
+                  let activeBlobUrl = null;
+                  let fvTickBucket = Math.round(((DEFAULT_FV_SIZE - 16) / 56) * 36);
+
+                  function syncViewerSize(px) {{
+                    specimenEl.style.setProperty('--fv-size', `${{px}}px`);
+                    sizeVal.textContent = `${{px}}px`;
+                    sizeReset.hidden = px === DEFAULT_FV_SIZE;
+                    paintM3Slider(sizeWrap, sizeInput);
+                  }}
+
+                  sizeInput.addEventListener('pointerdown', () => {{
+                    sizeWrap.classList.add('is-dragging');
                     triggerHaptic(6, 20);
-                  }, { passive: true });
+                  }}, {{ passive: true }});
                   ['pointerup', 'pointercancel', 'blur'].forEach(ev =>
-                    input.addEventListener(ev, () => wrap.classList.remove('is-dragging'), { passive: true })
+                    sizeInput.addEventListener(ev, () => sizeWrap.classList.remove('is-dragging'), {{ passive: true }})
                   );
-                  input.addEventListener('input', () => {
-                    const num = Number(input.value);
-                    out.textContent = `${input.value}${unit}`;
-                    update();
-                    onChange(num);
-                    syncResetVisibility(num);
-                    applyTypographyGlobally();
+                  sizeInput.addEventListener('input', () => {{
+                    const num = Number(sizeInput.value);
+                    syncViewerSize(num);
+                    const b = Math.round(((num - 16) / 56) * 36);
+                    if (b !== fvTickBucket) {{
+                      fvTickBucket = b;
+                      triggerHaptic((num <= 16 || num >= 72) ? 10 : 4, 18);
+                    }}
+                  }});
+                  sizeReset.addEventListener('click', () => {{
+                    triggerHaptic(10, 0);
+                    sizeInput.value = DEFAULT_FV_SIZE;
+                    syncViewerSize(DEFAULT_FV_SIZE);
+                  }});
+                  window.addEventListener('resize', () => {{
+                    if (!bodyEl.hidden) paintM3Slider(sizeWrap, sizeInput);
+                  }}, {{ passive: true }});
 
-                    const bucket = Math.round(((num - min) / Math.max(0.0001, max - min)) * 36);
-                    if (bucket !== lastTickBucket) {
-                      lastTickBucket = bucket;
-                      const isEdge = num <= min || num >= max;
-                      triggerHaptic(isEdge ? 10 : 4, 18);
-                    }
-                  });
-                  return row;
-                }
+                  function decodeNameString(dv, offset, length, platformID, encodingID) {{
+                    if (offset + length > dv.byteLength || length <= 0) return '';
+                    const slice = new Uint8Array(dv.buffer, dv.byteOffset + offset, length);
+                    if (platformID === 3 || platformID === 0 || (platformID === 2 && encodingID === 1)) {{
+                      try {{ return new TextDecoder('utf-16be').decode(slice).replace(/\\0/g, '').trim(); }} catch {{}}
+                    }}
+                    try {{ return new TextDecoder('latin1').decode(slice).replace(/\\0/g, '').trim(); }} catch {{}}
+                    return '';
+                  }}
 
-                function renderFontDialogList() {
-                  fontListEl.innerHTML = '';
-                  FONTS.forEach((f) => {
-                    const axisCount = Object.keys(f.axes || {}).length;
-                    const axisPreview = Object.keys(f.axes || {}).join(', ');
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'font-opt' + (f.id === currentFont.id ? ' is-selected' : '');
-                    btn.setAttribute('role', 'option');
-                    btn.setAttribute('aria-selected', f.id === currentFont.id ? 'true' : 'false');
-                    btn.innerHTML = `
-                      <span class="font-opt-info">
-                        <span class="font-opt-name">${f.name}</span>
-                        <span class="font-opt-axes">${axisCount} variable ${axisCount === 1 ? 'axis' : 'axes'} · ${axisPreview}</span>
-                      </span>
-                      <span class="font-opt-radio" aria-hidden="true"></span>`;
-                    btn.addEventListener('click', async () => {
-                      triggerHaptic(8, 0);
-                      currentFont = f;
-                      fontDlg.close();
-                      await ensureFontLoaded(currentFont);
-                      resetValues();
-                      renderFontDialogList();
-                      renderSliders();
-                    });
-                    fontListEl.appendChild(btn);
-                  });
-                }
+                  function parseFontMetadata(buf, fileName) {{
+                    const dv = new DataView(buf);
+                    const sizeKB = buf.byteLength >= 1048576
+                      ? `${{(buf.byteLength / 1048576).toFixed(2)}} MB`
+                      : `${{Math.max(1, Math.round(buf.byteLength / 1024))}} KB`;
+                    const info = {{
+                      fileName,
+                      sizeText: sizeKB,
+                      format: 'Unknown',
+                      isVariable: false,
+                      axes: null,
+                      family: fileName.replace(/\\.[^.]+$/, ''),
+                      subfamily: 'Regular',
+                      version: '—',
+                      postscript: '—',
+                      designer: '—',
+                      copyright: '',
+                      license: '',
+                      glyphs: '—',
+                      upm: '—',
+                      weightClass: '—'
+                    }};
 
-                document.getElementById('open-font-dlg').addEventListener('click', () => {
-                  renderFontDialogList();
-                  fontDlg.showModal();
-                });
-                fontDlg.querySelector('[data-close]').addEventListener('click', () => fontDlg.close());
-                fontDlg.addEventListener('click', (e) => { if (e.target === fontDlg) fontDlg.close(); });
+                    if (buf.byteLength < 16) return info;
+                    const sig = dv.getUint32(0, false);
+                    if (sig === 0x774F4632) {{ info.format = 'WOFF2'; return info; }}
+                    if (sig === 0x774F4646) {{ info.format = 'WOFF'; return info; }}
+                    if (sig === 0x00010000 || sig === 0x74727565) info.format = 'TrueType (TTF)';
+                    else if (sig === 0x4F54544F) info.format = 'OpenType (CFF / OTF)';
+                    else return info;
 
-                function renderSliders() {
-                  stackEl.innerHTML = '';
-                  sliderUpdaters.length = 0;
+                    const numTables = dv.getUint16(4, false);
+                    const tables = {{}};
+                    for (let i = 0; i < numTables; i++) {{
+                      const rec = 12 + i * 16;
+                      if (rec + 16 > buf.byteLength) break;
+                      const tag = String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3));
+                      tables[tag] = {{ offset: dv.getUint32(rec + 8, false), length: dv.getUint32(rec + 12, false) }};
+                    }}
 
-                  const axisKeys = Object.keys(currentFont.axes || {}).sort((a, b) => {
-                    const ia = AXIS_ORDER.indexOf(a), ib = AXIS_ORDER.indexOf(b);
-                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-                  });
+                    if (tables.head && tables.head.offset + 20 <= buf.byteLength) {{
+                      info.upm = String(dv.getUint16(tables.head.offset + 18, false));
+                    }}
+                    if (tables.maxp && tables.maxp.offset + 6 <= buf.byteLength) {{
+                      info.glyphs = dv.getUint16(tables.maxp.offset + 4, false).toLocaleString();
+                    }}
+                    if (tables['OS/2'] && tables['OS/2'].offset + 8 <= buf.byteLength) {{
+                      info.weightClass = String(dv.getUint16(tables['OS/2'].offset + 4, false));
+                    }}
 
-                  let sizeInserted = false;
-                  const insertSize = () => {
-                    if (sizeInserted) return;
-                    sizeInserted = true;
-                    stackEl.appendChild(
-                      createSliderRow('Font Size / Height', 11, 22, 0.5, baseSize, DEFAULT_BASE_SIZE, 'px', (v) => { baseSize = v; })
-                    );
-                  };
+                    const axes = parseFvarFromBuffer(buf);
+                    if (axes && Object.keys(axes).length) {{
+                      info.isVariable = true;
+                      info.axes = axes;
+                    }}
 
-                  if (!axisKeys.includes('ROND')) insertSize();
-                  axisKeys.forEach((tag) => {
-                    const cfg = currentFont.axes[tag];
-                    const meta = AXIS_INFO[tag] || { label: `Axis (${tag})`, unit: '' };
-                    stackEl.appendChild(
-                      createSliderRow(meta.label, cfg.min, cfg.max, cfg.step, values[tag], cfg.default, meta.unit, (v) => { values[tag] = v; })
-                    );
-                    if (tag === 'ROND') insertSize();
-                  });
+                    if (tables.name && tables.name.offset + 6 <= buf.byteLength) {{
+                      const nOff = tables.name.offset;
+                      const count = dv.getUint16(nOff + 2, false);
+                      const strOff = nOff + dv.getUint16(nOff + 4, false);
+                      const picked = {{}};
+                      for (let i = 0; i < count; i++) {{
+                        const r = nOff + 6 + i * 12;
+                        if (r + 12 > buf.byteLength) break;
+                        const plat = dv.getUint16(r, false);
+                        const enc = dv.getUint16(r + 2, false);
+                        const lang = dv.getUint16(r + 4, false);
+                        const nid = dv.getUint16(r + 6, false);
+                        const len = dv.getUint16(r + 8, false);
+                        const off = dv.getUint16(r + 10, false);
+                        const score = (plat === 3 && lang === 0x0409) ? 4 : (plat === 3 ? 3 : (plat === 0 ? 2 : 1));
+                        if (!picked[nid] || score > picked[nid].score) {{
+                          const txt = decodeNameString(dv, strOff + off, len, plat, enc);
+                          if (txt) picked[nid] = {{ score, txt }};
+                        }}
+                      }}
+                      if (picked[16] || picked[1]) info.family = (picked[16] || picked[1]).txt;
+                      if (picked[17] || picked[2]) info.subfamily = (picked[17] || picked[2]).txt;
+                      if (picked[5]) info.version = picked[5].txt.replace(/^Version\\s+/i, '');
+                      if (picked[6]) info.postscript = picked[6].txt;
+                      if (picked[9] || picked[8]) info.designer = (picked[9] || picked[8]).txt;
+                      if (picked[0]) info.copyright = picked[0].txt;
+                      if (picked[13]) info.license = picked[13].txt;
+                    }}
 
-                  applyTypographyGlobally();
-                  requestAnimationFrame(() => sliderUpdaters.forEach(fn => fn()));
-                }
+                    return info;
+                  }}
 
-                window.addEventListener('resize', () => sliderUpdaters.forEach(fn => fn()), { passive: true });
+                  function esc(s) {{
+                    return String(s ?? '—').replace(/[&<>"']/g, c => ({{ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }}[c]));
+                  }}
 
-                document.getElementById('local-font-input').addEventListener('change', async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!file) return;
-                  const cleanName = file.name.replace(/\.(ttf|otf|woff2)$/i, '');
-                  const buf = await file.arrayBuffer();
-                  const detectedAxes = parseFvarFromBuffer(buf);
+                  async function inspectFontBuffer(buf, fileName) {{
+                    const meta = parseFontMetadata(buf, fileName);
+                    viewerCounter++;
+                    const familyAlias = `FlexViewerFont_${{viewerCounter}}`;
 
-                  if (!detectedAxes) {
-                    showWarning(
-                      'Cannot Customize This Font',
-                      `"${file.name}" is not a variable TTF/OTF font (no variable axes found). Only variable fonts can be customized.`
-                    );
-                    return;
-                  }
+                    if (activeBlobUrl) {{
+                      URL.revokeObjectURL(activeBlobUrl);
+                      activeBlobUrl = null;
+                    }}
+                    activeBlobUrl = URL.createObjectURL(new Blob([buf]));
 
-                  const blobUrl = URL.createObjectURL(new Blob([buf], { type: 'application/x-font-ttf' }));
-                  try {
-                    const face = new FontFace(cleanName, `url(${blobUrl})`);
-                    await face.load();
-                    document.fonts.add(face);
-                  } catch {
-                    showWarning('Font Load Failed', `Could not load "${file.name}" in the browser.`);
-                    return;
-                  }
+                    try {{
+                      const face = new FontFace(familyAlias, `url(${{activeBlobUrl}})`);
+                      await face.load();
+                      document.fonts.add(face);
+                    }} catch {{
+                      showWarning('Unable to Preview Font', `"${{fileName}}" could not be rendered by the browser.`);
+                      return;
+                    }}
 
-                  const customFont = {
-                    id: `local-${Date.now()}`,
-                    name: `${cleanName} (Imported)`,
-                    family: `"${cleanName}", system-ui, sans-serif`,
-                    file: blobUrl,
-                    axes: detectedAxes
-                  };
-                  FONTS.push(customFont);
-                  currentFont = customFont;
-                  resetValues();
-                  renderFontDialogList();
-                  renderSliders();
-                });
+                    const ff = `"${{familyAlias}}", system-ui, sans-serif`;
+                    editableEl.style.fontFamily = ff;
+                    waterfallEl.style.fontFamily = ff;
 
-                document.getElementById('reset-btn').addEventListener('click', () => {
-                  triggerHaptic(12, 0);
-                  resetValues();
-                  renderSliders();
-                });
+                    titleEl.textContent = meta.family;
+                    subEl.textContent = `${{fileName}} · ${{meta.sizeText}}`;
+                    typeBadge.textContent = meta.isVariable
+                      ? `Variable (${{Object.keys(meta.axes).length}} axes)`
+                      : 'Static Font';
 
-                /* 5. Verified HarfBuzz WASM Instancer + Pyodide fontTools Fallback */
-                function triggerDownload(filename, blobOrText, mime) {
-                  const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type: mime });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = filename;
-                  document.body.appendChild(a);
-                  a.click();
-                  a.remove();
-                  setTimeout(() => URL.revokeObjectURL(url), 4000);
-                }
+                    const stats = [
+                      ['Font Family', meta.family],
+                      ['Style / Subfamily', meta.subfamily],
+                      ['Font Type', meta.isVariable ? 'Variable Font' : 'Static Font'],
+                      ['Format', meta.format],
+                      ['File Size', meta.sizeText],
+                      ['Glyph Count', meta.glyphs],
+                      ['Units Per Em', meta.upm],
+                      ['Weight Class', meta.weightClass],
+                      ['Version', meta.version],
+                      ['Designer / Foundry', meta.designer]
+                    ];
+                    metaGrid.innerHTML = stats.map(([k, v]) =>
+                      `<div class="fv-stat"><small>${{esc(k)}}</small><strong>${{esc(v)}}</strong></div>`
+                    ).join('');
 
-                async function fetchSourceBytes() {
-                  const res = await fetch(currentFont.file);
-                  if (!res.ok) throw new Error(`Font file not found (${res.status}).`);
-                  const bytes = new Uint8Array(await res.arrayBuffer());
-                  if (!isValidTtfBytes(bytes)) {
-                    throw new Error('Source file is not a valid TrueType/OpenType binary.');
-                  }
-                  return bytes;
-                }
+                    if (meta.isVariable && meta.axes) {{
+                      axisChips.innerHTML = Object.entries(meta.axes).map(([tag, a]) =>
+                        `<span class="fv-axis-chip">${{esc(tag)}}: ${{a.min}} – ${{a.max}} (def ${{a.default}})</span>`
+                      ).join('');
+                      axesWrap.hidden = false;
+                    }} else {{
+                      axesWrap.hidden = true;
+                    }}
 
-                let hbSubsetExports = null;
-                async function getHarfBuzzSubset() {
-                  if (hbSubsetExports !== null) return hbSubsetExports;
-                  const urls = [
-                    'assets/vendor/hb-subset.wasm',
-                    'https://cdn.jsdelivr.net/npm/harfbuzzjs/hb-subset.wasm'
-                  ];
-                  for (const u of urls) {
-                    try {
-                      const res = await fetch(u);
-                      if (!res.ok) continue;
-                      const buf = await res.arrayBuffer();
-                      const { instance } = await WebAssembly.instantiate(buf, {
-                        env: { emscripten_notify_memory_growth: () => {} }
-                      });
-                      const ex = instance.exports;
-                      if (
-                        typeof ex.hb_subset_input_pin_axis_location === 'function' &&
-                        typeof ex.hb_subset_or_fail === 'function' &&
-                        typeof ex.hb_subset_input_unicode_set === 'function' &&
-                        typeof ex.hb_set_invert === 'function'
-                      ) {
-                        hbSubsetExports = ex;
-                        engineBadge.textContent = 'HarfBuzz WASM · Instant';
-                        return ex;
-                      }
-                    } catch {}
-                  }
-                  hbSubsetExports = false;
-                  engineBadge.textContent = 'fontTools Engine';
-                  return false;
-                }
+                    if (meta.copyright || meta.license) {{
+                      const parts = [];
+                      if (meta.copyright) parts.push(`<strong>Copyright</strong>${{esc(meta.copyright)}}`);
+                      if (meta.license) parts.push(`<strong style="margin-top:8px">License</strong>${{esc(meta.license.slice(0, 260))}}${{meta.license.length > 260 ? '…' : ''}}`);
+                      legalEl.innerHTML = parts.join('');
+                      legalEl.hidden = false;
+                    }} else {{
+                      legalEl.hidden = true;
+                    }}
 
-                function tagToU32(tag) {
-                  return ((tag.charCodeAt(0) << 24) | (tag.charCodeAt(1) << 16) | (tag.charCodeAt(2) << 8) | tag.charCodeAt(3)) >>> 0;
-                }
-
-                function instanceWithHarfBuzz(hb, srcBytes, axesMap) {
-                  const ptr = hb.malloc(srcBytes.byteLength);
-                  new Uint8Array(hb.memory.buffer).set(srcBytes, ptr);
-                  const blob = hb.hb_blob_create(ptr, srcBytes.byteLength, 2, ptr, 0);
-                  const face = hb.hb_face_create(blob, 0);
-                  hb.hb_blob_destroy(blob);
-
-                  const input = hb.hb_subset_input_create_or_fail();
-                  if (typeof hb.hb_subset_input_keep_everything === 'function') {
-                    hb.hb_subset_input_keep_everything(input);
-                  } else {
-                    hb.hb_set_invert(hb.hb_subset_input_unicode_set(input));
-                    if (typeof hb.hb_subset_input_glyph_set === 'function') {
-                      hb.hb_set_invert(hb.hb_subset_input_glyph_set(input));
-                    }
-                    if (typeof hb.hb_subset_input_set_flags === 'function') {
-                      hb.hb_subset_input_set_flags(input, 0x00000010 | 0x00000020 | 0x00000040 | 0x00000100);
-                    }
-                  }
-
-                  for (const [tag, val] of Object.entries(axesMap)) {
-                    if (tag.length === 4 && currentFont.axes[tag]) {
-                      const cfg = currentFont.axes[tag];
-                      const clamped = Math.max(cfg.min, Math.min(cfg.max, Number(val)));
-                      const ok = hb.hb_subset_input_pin_axis_location(input, face, tagToU32(tag), clamped);
-                      if (!ok) {
-                        hb.hb_subset_input_destroy(input);
-                        hb.hb_face_destroy(face);
-                        hb.free(ptr);
-                        throw new Error(`Could not pin axis ${tag}`);
-                      }
-                    }
-                  }
-
-                  const outFace = hb.hb_subset_or_fail(face, input);
-                  hb.hb_subset_input_destroy(input);
-                  hb.hb_face_destroy(face);
-                  if (!outFace) {
-                    hb.free(ptr);
-                    throw new Error('HarfBuzz returned empty face.');
-                  }
-
-                  const outBlob = hb.hb_face_reference_blob(outFace);
-                  const outPtr = hb.hb_blob_get_data(outBlob, 0);
-                  const outLen = hb.hb_blob_get_length(outBlob);
-                  const result = new Uint8Array(hb.memory.buffer.slice(outPtr, outPtr + outLen));
-                  hb.hb_blob_destroy(outBlob);
-                  hb.hb_face_destroy(outFace);
-                  hb.free(ptr);
-
-                  if (!isValidTtfBytes(result)) {
-                    throw new Error('HarfBuzz output failed TTF validation.');
-                  }
-                  return result;
-                }
-
-                let pyodidePromise = null;
-                function loadPyodideFallback() {
-                  if (!pyodidePromise) {
-                    pyodidePromise = (async () => {
-                      statusEl.textContent = 'Loading fontTools engine (first time only)...';
-                      await new Promise((resolve, reject) => {
-                        const s = document.createElement('script');
-                        s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
-                        s.onload = resolve;
-                        s.onerror = () => reject(new Error('Failed to load Pyodide.'));
-                        document.head.appendChild(s);
-                      });
-                      const py = await window.loadPyodide();
-                      await py.loadPackage('micropip');
-                      await py.runPythonAsync('import micropip\nawait micropip.install("fonttools")');
-                      return py;
-                    })();
-                  }
-                  return pyodidePromise;
-                }
-
-                document.getElementById('download-instanced-ttf').addEventListener('click', async () => {
-                  const t0 = performance.now();
-                  const filename = buildCustomFilename('ttf');
-                  try {
-                    const srcBytes = await fetchSourceBytes();
-                    const hb = await getHarfBuzzSubset();
-                    let outBytes = null;
-
-                    if (hb) {
-                      try {
-                        outBytes = instanceWithHarfBuzz(hb, srcBytes, values);
-                      } catch {}
-                    }
-
-                    if (!isValidTtfBytes(outBytes)) {
-                      const py = await loadPyodideFallback();
-                      statusEl.textContent = 'Building valid customized TTF...';
-                      py.FS.writeFile('/in.ttf', srcBytes);
-                      py.globals.set('AXES_JSON', JSON.stringify(values));
-                      await py.runPythonAsync(`
-                        import json
-                        from fontTools.ttLib import TTFont
-                        from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
-                        axes_req = json.loads(AXES_JSON)
-                        font = TTFont("/in.ttf")
-                        if "fvar" in font:
-                            limits = {
-                                a.axisTag: max(a.minValue, min(a.maxValue, float(axes_req[a.axisTag])))
-                                for a in font["fvar"].axes if a.axisTag in axes_req
-                            }
-                            if limits:
-                                font = instantiateVariableFont(font, limits, overlap=OverlapMode.KEEP_AND_SET_FLAGS, inplace=False)
-                                if "wght" in limits and "OS/2" in font:
-                                    font["OS/2"].usWeightClass = max(100, min(900, int(round(limits["wght"]))))
-                        font.save("/out.ttf")
-                      `);
-                      outBytes = py.FS.readFile('/out.ttf');
-                    }
-
-                    if (!isValidTtfBytes(outBytes)) {
-                      throw new Error('Generated TTF did not pass validation.');
-                    }
-
-                    triggerDownload(filename, new Blob([outBytes], { type: 'application/x-font-ttf' }));
-                    const kb = Math.round(outBytes.byteLength / 1024);
-                    const ms = Math.round(performance.now() - t0);
-                    statusEl.textContent = `Downloaded ${filename} (${kb} KB) in ${ms} ms.`;
-                  } catch (err) {
-                    statusEl.textContent = `Export failed: ${err.message || err}`;
-                  }
-                });
-
-                document.getElementById('download-variable-ttf').addEventListener('click', async () => {
-                  try {
-                    const bytes = await fetchSourceBytes();
-                    const base = currentFont.name.replace(/\s*\(Imported\)$/, '').replace(/[^a-zA-Z0-9]+/g, '');
-                    triggerDownload(`${base}-Variable.ttf`, new Blob([bytes], { type: 'application/x-font-ttf' }));
-                    statusEl.textContent = `Downloaded ${base}-Variable.ttf (${Math.round(bytes.byteLength / 1024)} KB).`;
-                  } catch (err) {
-                    statusEl.textContent = `Download failed: ${err.message || err}`;
-                  }
-                });
-
-                document.getElementById('download-css').addEventListener('click', () => {
-                  const fvs = Object.entries(values).map(([k, v]) => `"${k}" ${v}`).join(', ');
-                  const css = `@font-face {\n  font-family: "${currentFont.name}";\n  src: url("${currentFont.file}") format("truetype");\n}\n\n.custom-typography {\n  font-family: ${currentFont.family};\n  font-size: ${baseSize}px;\n  font-variation-settings: ${fvs};\n  font-synthesis: none;\n}\n`;
-                  const filename = buildCustomFilename('css');
-                  triggerDownload(filename, css, 'text/css');
-                  statusEl.textContent = `Downloaded ${filename}.`;
-                });
-
-                /* 6. Theme, 6 Accent Swatches & Sun <-> Moon Shape-Morphing Engine */
-                const root = document.documentElement;
-                const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                let prefs = { theme: systemTheme, accent: 'purple' };
-                try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('flextype-prefs') || '{}') }; } catch {}
-
-                function applyTheme(animate = false) {
-                  if (animate) root.classList.add('theme-anim');
-                  root.setAttribute('data-theme', prefs.theme);
-                  root.setAttribute('data-accent', prefs.accent);
-                  document.getElementById('meta-theme').content = prefs.theme === 'dark' ? '#110d11' : '#fff7fa';
-                  document.querySelectorAll('[data-pick-accent]').forEach(b =>
-                    b.classList.toggle('is-active', b.dataset.pickAccent === prefs.accent)
-                  );
-                  try { localStorage.setItem('flextype-prefs', JSON.stringify(prefs)); } catch {}
-                  requestAnimationFrame(() => {
-                    document.dispatchEvent(new CustomEvent('site:theme', { detail: { dark: prefs.theme === 'dark' } }));
-                    if (animate) setTimeout(() => root.classList.remove('theme-anim'), 330);
-                  });
-                }
-                applyTheme(false);
-
-                const themeDlg = document.getElementById('theme-dlg');
-                document.getElementById('open-theme-dlg').addEventListener('click', () => themeDlg.showModal());
-                themeDlg.querySelector('[data-close]').addEventListener('click', () => themeDlg.close());
-                themeDlg.addEventListener('click', (e) => { if (e.target === themeDlg) themeDlg.close(); });
-                document.querySelectorAll('[data-pick-accent]').forEach(b =>
-                  b.addEventListener('click', () => {
+                    bodyEl.hidden = false;
+                    requestAnimationFrame(() => syncViewerSize(Number(sizeInput.value)));
                     triggerHaptic(8, 0);
-                    prefs.accent = b.dataset.pickAccent;
-                    applyTheme(true);
-                  })
-                );
+                  }}
 
-                const themeBtn = document.getElementById('theme-btn');
-                const tmSvg = themeBtn?.querySelector('.morph-theme-svg');
-                const tmBody = document.getElementById('tm-body');
-                const tmBodyWrap = document.getElementById('tm-body-wrap');
-                const tmRaysGroup = document.getElementById('tm-rays');
-                const tmRayRects = tmRaysGroup ? [...tmRaysGroup.querySelectorAll('rect')] : [];
-                const TM_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
-                const TM_N = 72;
-                const TM_TILT = -33 * Math.PI / 180;
+                  fileInput.addEventListener('change', async (e) => {{
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    const buf = await file.arrayBuffer();
+                    await inspectFontBuffer(buf, file.name);
+                  }});
 
-                const TM_SUN_PTS = (() => {
-                  const pts = [];
-                  for (let i = 0; i < TM_N; i++) {
-                    const a = TM_TILT + (Math.PI * 2 * i) / TM_N;
-                    pts.push([12 + 4.15 * Math.cos(a), 12 + 4.15 * Math.sin(a)]);
-                  }
-                  return pts;
-                })();
+                  inspectActiveBtn.addEventListener('click', async () => {{
+                    try {{
+                      const bytes = await fetchSourceBytes();
+                      const fname = `${{currentFont.id}}.ttf`;
+                      await inspectFontBuffer(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), fname);
+                    }} catch (err) {{
+                      showWarning('Inspect Failed', err.message || 'Could not load active font.');
+                    }}
+                  }});
 
-                const TM_MOON_PTS = (() => {
-                  const R = 9.5, rCut = 6.5, d = 7.65, tipR = 1.30;
-                  const a = R - tipR, b = rCut + tipR;
-                  const fx = (d * d + a * a - b * b) / (2 * d);
-                  const fy = Math.sqrt(a * a - fx * fx);
-                  const angOut = Math.atan2(fy, fx), angIn = Math.atan2(fy, fx - d);
-                  const tx = d + rCut * Math.cos(angIn), ty = rCut * Math.sin(angIn);
-                  const aFilIn = Math.atan2(ty - fy, tx - fx);
-                  let da = ((angOut - aFilIn) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-                  if (da > Math.PI) da -= Math.PI * 2;
-                  const segs = [
-                    [d, 0, rCut, Math.PI, angIn],
-                    [fx, fy, tipR, aFilIn, aFilIn + da],
-                    [0, 0, R, angOut, Math.PI * 2 - angOut],
-                    [fx, -fy, tipR, -angOut, -angOut + da],
-                    [d, 0, rCut, Math.PI * 2 - angIn, Math.PI]
-                  ];
-                  const lens = segs.map(s => Math.abs(s[4] - s[3]) * s[2]);
-                  const total = lens.reduce((s, v) => s + v, 0);
-                  const cosT = Math.cos(TM_TILT), sinT = Math.sin(TM_TILT);
-                  const pts = [];
-                  for (let i = 0; i < TM_N; i++) {
-                    const target = (i / TM_N) * total;
-                    let acc = 0;
-                    for (let j = 0; j < segs.length; j++) {
-                      const [cx, cy, r, a0, a1] = segs[j], L = lens[j];
-                      if (target <= acc + L + 1e-6 || j === segs.length - 1) {
-                        const u = L > 0 ? Math.min(1, Math.max(0, (target - acc) / L)) : 0;
-                        const ang = a0 + (a1 - a0) * u;
-                        const x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
-                        pts.push([12 + x * cosT - y * sinT + 0.45, 12 + x * sinT + y * cosT - 0.1]);
-                        break;
-                      }
-                      acc += L;
-                    }
-                  }
-                  return pts;
-                })();
+                  ['dragenter', 'dragover'].forEach(ev =>
+                    dropzone.addEventListener(ev, (e) => {{ e.preventDefault(); dropzone.classList.add('is-over'); }})
+                  );
+                  ['dragleave', 'drop'].forEach(ev =>
+                    dropzone.addEventListener(ev, (e) => {{ e.preventDefault(); dropzone.classList.remove('is-over'); }})
+                  );
+                  dropzone.addEventListener('drop', async (e) => {{
+                    const file = e.dataTransfer?.files?.[0];
+                    if (!file) return;
+                    const buf = await file.arrayBuffer();
+                    await inspectFontBuffer(buf, file.name);
+                  }});
+                }})();
+                {JS_MARKER_E}"""
 
-                function tmPtsToPath(pts) {
-                  let d = `M${pts[0][0].toFixed(2)},${pts[0][1].toFixed(2)}`;
-                  for (let i = 0; i < TM_N; i++) {
-                    const a = pts[(i + TM_N - 1) % TM_N], b = pts[i], c = pts[(i + 1) % TM_N], e = pts[(i + 2) % TM_N];
-                    d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(2)},${(b[1] + (c[1] - a[1]) / 6).toFixed(2)} ` +
-                         `${(c[0] - (e[0] - b[0]) / 6).toFixed(2)},${(c[1] - (e[1] - b[1]) / 6).toFixed(2)} ` +
-                         `${c[0].toFixed(2)},${c[1].toFixed(2)}`;
-                  }
-                  return d + 'Z';
-                }
+          def upsert(src, start_m, end_m, block, anchor):
+              pattern = re.compile(re.escape(start_m) + r".*?" + re.escape(end_m), re.S)
+              if pattern.search(src):
+                  return pattern.sub(lambda _: block, src, count=1)
+              if anchor not in src:
+                  print(f"Anchor not found: {anchor}", file=sys.stderr)
+                  sys.exit(1)
+              return src.replace(anchor, block + "\n" + anchor, 1)
 
-                let tmP = prefs.theme === 'dark' ? 0 : 1, tmV = 0, tmTarget = tmP;
-                let tmDip = 0, tmDipV = 0, tmScale = 1, tmScaleV = 0, tmRaf = 0, tmLast = 0;
+          html = upsert(html, SVG_MARKER_S, SVG_MARKER_E, svg_block, "</defs>")
+          html = upsert(html, CSS_MARKER_S, CSS_MARKER_E, css_block, "</style>")
+          html = upsert(html, HTML_MARKER_S, HTML_MARKER_E, html_block, "</main>")
+          html = upsert(html, JS_MARKER_S, JS_MARKER_E, js_block, "boot();")
 
-                function renderSunMoon(p, dipY = 0, scale = 1) {
-                  if (!tmBody) return;
-                  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-                  const smooth = (t) => t * t * (3 - 2 * t);
-                  if (tmSvg) tmSvg.style.transform = `translate3d(0, ${clamp(dipY, -1.2, 2.2).toFixed(2)}px, 0) scale(${clamp(scale, 0.80, 1.18).toFixed(4)})`;
-                  const m = clamp(p, -0.12, 1.12);
-                  const curPts = new Array(TM_N);
-                  for (let i = 0; i < TM_N; i++) {
-                    const sPt = TM_SUN_PTS[i], mPt = TM_MOON_PTS[i];
-                    curPts[i] = [sPt[0] + (mPt[0] - sPt[0]) * m, sPt[1] + (mPt[1] - sPt[1]) * m];
-                  }
-                  tmBody.setAttribute('d', tmPtsToPath(curPts));
-                  if (tmBodyWrap) tmBodyWrap.setAttribute('transform', `rotate(${((1 - p) * -44).toFixed(2)} 12 12)`);
-
-                  const sRaw = clamp((0.76 - p) / 0.76, 0, 1.22);
-                  const s = sRaw <= 1 ? smooth(sRaw) : 1 + (sRaw - 1) * 0.65;
-                  const stretch = sRaw <= 1 ? smooth(clamp((sRaw - 0.28) / 0.72, 0, 1)) : 1 + (sRaw - 1) * 0.6;
-                  const thick = s <= 0.02 ? 0 : 2.1 * Math.min(1.10, Math.pow(Math.max(0, s), 0.52));
-                  const pillLen = thick + 1.65 * Math.max(0, stretch);
-                  const orbitMid = 3.2 + 5.45 * s;
-                  const rayRotDeg = p * 54;
-
-                  for (let i = 0; i < tmRayRects.length; i++) {
-                    const rc = tmRayRects[i];
-                    if (thick <= 0.08) {
-                      rc.style.opacity = '0'; rc.setAttribute('width', '0'); rc.setAttribute('height', '0');
-                    } else {
-                      const deg = TM_ANGLES[i] + rayRotDeg, rad = deg * Math.PI / 180;
-                      const cx = 12 + Math.cos(rad) * orbitMid, cy = 12 + Math.sin(rad) * orbitMid;
-                      rc.style.opacity = String(Math.min(1, s * 2.2));
-                      rc.setAttribute('x', (-pillLen / 2).toFixed(2));
-                      rc.setAttribute('y', (-thick / 2).toFixed(2));
-                      rc.setAttribute('width', pillLen.toFixed(2));
-                      rc.setAttribute('height', thick.toFixed(2));
-                      rc.setAttribute('rx', (thick / 2).toFixed(2));
-                      rc.setAttribute('ry', (thick / 2).toFixed(2));
-                      rc.setAttribute('transform', `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${deg.toFixed(2)})`);
-                    }
-                  }
-                }
-
-                function stepSunMoon(now) {
-                  let frameDt = Math.min(0.036, Math.max(0.002, (now - tmLast) / 1000));
-                  tmLast = now;
-                  while (frameDt > 0) {
-                    const dt = Math.min(0.004, frameDt);
-                    frameDt -= dt;
-                    tmV += ((tmTarget - tmP) * 110 - tmV * 9.8) * dt;
-                    tmP += tmV * dt;
-                    tmDipV += ((0 - tmDip) * 185 - tmDipV * 13.5) * dt;
-                    tmDip += tmDipV * dt;
-                    tmScaleV += ((1 - tmScale) * 185 - tmScaleV * 11.2) * dt;
-                    tmScale += tmScaleV * dt;
-                  }
-                  renderSunMoon(tmP, tmDip, tmScale);
-                  if (Math.abs(tmTarget - tmP) < 0.0005 && Math.abs(tmV) < 0.003 && Math.abs(1 - tmScale) < 0.0008) {
-                    tmP = tmTarget; tmV = 0; tmDip = 0; tmDipV = 0; tmScale = 1; tmScaleV = 0;
-                    renderSunMoon(tmP, 0, 1);
-                    tmRaf = 0;
-                  } else {
-                    tmRaf = requestAnimationFrame(stepSunMoon);
-                  }
-                }
-
-                renderSunMoon(tmP, 0, 1);
-                themeBtn.addEventListener('click', () => {
-                  prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
-                  applyTheme(true);
-                  tmTarget = prefs.theme === 'dark' ? 0 : 1;
-                  if (reduceMotion) { tmP = tmTarget; renderSunMoon(tmP, 0, 1); }
-                  else {
-                    tmDipV = 28; tmScale = 0.86; tmScaleV = 2.6;
-                    if (!tmRaf) { tmLast = performance.now(); tmRaf = requestAnimationFrame(stepSunMoon); }
-                  }
-                });
-
-                /* 7. Scroll Reveal & Pause When Tab Hidden */
-                const io = new IntersectionObserver((entries) => {
-                  entries.forEach((en) => {
-                    if (en.isIntersecting) {
-                      en.target.classList.add('is-in');
-                      io.unobserve(en.target);
-                    }
-                  });
-                }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
-                document.querySelectorAll('.fx-reveal').forEach((el) => io.observe(el));
-
-                const setPagePaused = (paused) => document.documentElement.classList.toggle('page-paused', paused);
-                document.addEventListener('visibilitychange', () => setPagePaused(document.hidden));
-                window.addEventListener('pagehide', () => setPagePaused(true));
-                window.addEventListener('blur', () => setPagePaused(true));
-                window.addEventListener('pageshow', () => setPagePaused(false));
-                window.addEventListener('focus', () => setPagePaused(false));
-
-                async function boot() {
-                  try {
-                    const res = await fetch('data/fonts.json', { cache: 'no-cache' });
-                    if (res.ok) {
-                      const d = await res.json();
-                      if (Array.isArray(d.fonts) && d.fonts.length) {
-                        FONTS = d.fonts;
-                        currentFont = FONTS.find(f => f.id === 'google-sans-flex') || FONTS[0];
-                      }
-                    }
-                  } catch {}
-                  await ensureFontLoaded(currentFont);
-                  resetValues();
-                  renderFontDialogList();
-                  renderSliders();
-                  if ('requestIdleCallback' in window) requestIdleCallback(() => getHarfBuzzSubset(), { timeout: 2500 });
-                  else setTimeout(() => getHarfBuzzSubset(), 600);
-                }
-                boot();
-              })();
-            </script>
-          </body>
-          </html>
-          EOF
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+          print("Successfully patched index.html with Font Viewer & Inspector.")
 
       - name: Commit updated index.html
         run: |
@@ -1830,6 +545,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "feat: M3 font picker dialog, per-slider reset pill, non-variable font warning, and validated TTF export"
+            git commit -m "feat: add Material You Expressive Font Viewer & Inspector section"
             git push
           fi
