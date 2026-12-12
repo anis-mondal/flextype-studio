@@ -1046,6 +1046,424 @@
           "step": 1
         }
       }
+    },
+    {
+      "id": "afacad-flux",
+      "name": "Afacad Flux",
+      "family": "\"Afacad Flux\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/AfacadFlux[slnt,wght].ttf",
+      "axes": {
+        "slnt": {
+          "min": -14,
+          "max": 14,
+          "default": 0,
+          "step": 1
+        },
+        "wght": {
+          "min": 100,
+          "max": 1000,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "anybody",
+      "name": "Anybody",
+      "family": "\"Anybody\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Anybody[wdth,wght].ttf",
+      "axes": {
+        "wdth": {
+          "min": 50,
+          "max": 150,
+          "default": 100,
+          "step": 1
+        },
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 100,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "bodoni-moda",
+      "name": "Bodoni Moda",
+      "family": "\"Bodoni Moda\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/BodoniModa[opsz,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        },
+        "opsz": {
+          "min": 6,
+          "max": 96,
+          "default": 11,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "caveat",
+      "name": "Caveat",
+      "family": "\"Caveat\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Caveat[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 700,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "climate-crisis",
+      "name": "Climate Crisis",
+      "family": "\"Climate Crisis\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/ClimateCrisis[YEAR].ttf",
+      "axes": {
+        "YEAR": {
+          "min": 1979,
+          "max": 2050,
+          "default": 1979,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "dancing-script",
+      "name": "Dancing Script",
+      "family": "\"Dancing Script\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/DancingScript[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 700,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "fira-code",
+      "name": "Fira Code",
+      "family": "\"Fira Code\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/FiraCode[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 300,
+          "max": 700,
+          "default": 300,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "handjet",
+      "name": "Handjet",
+      "family": "\"Handjet\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Handjet[ELGR,ELSH,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        },
+        "ELGR": {
+          "min": 1,
+          "max": 2,
+          "default": 1,
+          "step": 0.1
+        },
+        "ELSH": {
+          "min": 0,
+          "max": 16,
+          "default": 2,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "hubot-sans",
+      "name": "Hubot Sans",
+      "family": "\"Hubot Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/HubotSans[wdth,wght].ttf",
+      "axes": {
+        "wdth": {
+          "min": 75,
+          "max": 125,
+          "default": 75,
+          "step": 1
+        },
+        "wght": {
+          "min": 200,
+          "max": 900,
+          "default": 200,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "instrument-sans",
+      "name": "Instrument Sans",
+      "family": "\"Instrument Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/InstrumentSans[wdth,wght].ttf",
+      "axes": {
+        "wdth": {
+          "min": 75,
+          "max": 100,
+          "default": 100,
+          "step": 1
+        },
+        "wght": {
+          "min": 400,
+          "max": 700,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "kablammo",
+      "name": "Kablammo",
+      "family": "\"Kablammo\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Kablammo[MORF].ttf",
+      "axes": {
+        "MORF": {
+          "min": 0,
+          "max": 60,
+          "default": 0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "martian-mono",
+      "name": "Martian Mono",
+      "family": "\"Martian Mono\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/MartianMono[wdth,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 800,
+          "default": 400,
+          "step": 1
+        },
+        "wdth": {
+          "min": 75,
+          "max": 112.5,
+          "default": 112.5,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "mona-sans",
+      "name": "Mona Sans",
+      "family": "\"Mona Sans\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/MonaSans[wdth,wght].ttf",
+      "axes": {
+        "wdth": {
+          "min": 75,
+          "max": 125,
+          "default": 100,
+          "step": 1
+        },
+        "wght": {
+          "min": 200,
+          "max": 900,
+          "default": 200,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "newsreader",
+      "name": "Newsreader",
+      "family": "\"Newsreader\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Newsreader[opsz,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 200,
+          "max": 800,
+          "default": 400,
+          "step": 1
+        },
+        "opsz": {
+          "min": 6,
+          "max": 72,
+          "default": 18,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "noto-serif-bengali",
+      "name": "Noto Serif Bengali",
+      "family": "\"Noto Serif Bengali\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/NotoSerifBengali[wdth,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        },
+        "wdth": {
+          "min": 62.5,
+          "max": 100,
+          "default": 100,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "oxanium",
+      "name": "Oxanium",
+      "family": "\"Oxanium\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Oxanium[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 200,
+          "max": 800,
+          "default": 200,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "sixtyfour",
+      "name": "Sixtyfour",
+      "family": "\"Sixtyfour\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Sixtyfour[BLED,SCAN].ttf",
+      "axes": {
+        "SCAN": {
+          "min": -53,
+          "max": 100,
+          "default": 0,
+          "step": 1
+        },
+        "BLED": {
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "sono",
+      "name": "Sono",
+      "family": "\"Sono\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Sono[MONO,wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 200,
+          "max": 800,
+          "default": 200,
+          "step": 1
+        },
+        "MONO": {
+          "min": 0,
+          "max": 1,
+          "default": 1,
+          "step": 0.05
+        }
+      }
+    },
+    {
+      "id": "sora",
+      "name": "Sora",
+      "family": "\"Sora\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Sora[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 100,
+          "max": 800,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "tektur",
+      "name": "Tektur",
+      "family": "\"Tektur\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Tektur[wdth,wght].ttf",
+      "axes": {
+        "wdth": {
+          "min": 75,
+          "max": 100,
+          "default": 100,
+          "step": 1
+        },
+        "wght": {
+          "min": 400,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "tilt-prism",
+      "name": "Tilt Prism",
+      "family": "\"Tilt Prism\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/TiltPrism[XROT,YROT].ttf",
+      "axes": {
+        "XROT": {
+          "min": -45,
+          "max": 45,
+          "default": 0,
+          "step": 1
+        },
+        "YROT": {
+          "min": -45,
+          "max": 45,
+          "default": 0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "tilt-warp",
+      "name": "Tilt Warp",
+      "family": "\"Tilt Warp\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/TiltWarp[XROT,YROT].ttf",
+      "axes": {
+        "XROT": {
+          "min": -45,
+          "max": 45,
+          "default": 0,
+          "step": 1
+        },
+        "YROT": {
+          "min": -45,
+          "max": 45,
+          "default": 0,
+          "step": 1
+        }
+      }
+    },
+    {
+      "id": "unbounded",
+      "name": "Unbounded",
+      "family": "\"Unbounded\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Unbounded[wght].ttf",
+      "axes": {
+        "wght": {
+          "min": 200,
+          "max": 900,
+          "default": 400,
+          "step": 1
+        }
+      }
     }
   ]
 }
