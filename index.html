@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>FlexType Studio — Variable Font Customizer</title>
-  <meta name="description" content="Customize and export real variable TTF fonts with Material You Expressive controls.">
+  <meta name="description" content="Customize and instantly generate static TTF fonts from variable fonts using HarfBuzz WebAssembly.">
   <meta name="color-scheme" content="light dark" id="meta-scheme">
   <meta name="theme-color" content="#110d11" id="meta-theme">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,32 +47,23 @@
 
       --font-main: "Google Sans Flex", system-ui, -apple-system, sans-serif;
       --f-size: 14.5px;
-      --f-preview-size: 38px;
+      --f-preview-size: 36px;
       --f-fvs: "wght" 450, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 18;
-      --f-head-fvs: "wght" 700, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 72;
+      --f-head-fvs: "wght" 710, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 72;
       --f-btn-fvs: "wght" 660, "ROND" 100, "wdth" 100, "GRAD" 0, "slnt" 0, "opsz" 24;
     }
 
-    [data-accent="blue"] {
-      --pri: #3f5c96; --pri-c: #d6e2ff; --on-pri-c: #1c3567;
-      --sec-c: #dce3f9; --on-sec-c: #39445e;
-    }
-    [data-accent="green"] {
-      --pri: #2f6a43; --pri-c: #b6f1c3; --on-pri-c: #124825;
-      --sec-c: #d3e9d6; --on-sec-c: #324b37;
-    }
-    [data-accent="pink"] {
-      --pri: #8c455c; --pri-c: #ffd9e2; --on-pri-c: #5d2034;
-      --sec-c: #f6dce2; --on-sec-c: #573a42;
-    }
-    [data-accent="orange"] {
-      --pri: #904d2c; --pri-c: #ffdbca; --on-pri-c: #5c280e;
-      --sec-c: #f7dfd3; --on-sec-c: #5c4033;
-    }
-    [data-accent="teal"] {
-      --pri: #126b65; --pri-c: #a8f0e9; --on-pri-c: #004f4a;
-      --sec-c: #cce8e4; --on-sec-c: #2b4c49;
-    }
+    [data-accent="blue"]   { --pri: #3f5c96; --pri-c: #d6e2ff; --on-pri-c: #1c3567; --sec-c: #dce3f9; --on-sec-c: #39445e; }
+    [data-accent="green"]  { --pri: #2f6a43; --pri-c: #b6f1c3; --on-pri-c: #124825; --sec-c: #d3e9d6; --on-sec-c: #324b37; }
+    [data-accent="pink"]   { --pri: #8c455c; --pri-c: #ffd9e2; --on-pri-c: #5d2034; --sec-c: #f6dce2; --on-sec-c: #573a42; }
+    [data-accent="orange"] { --pri: #904d2c; --pri-c: #ffdbca; --on-pri-c: #5c280e; --sec-c: #f7dfd3; --on-sec-c: #5c4033; }
+    [data-accent="teal"]   { --pri: #126b65; --pri-c: #a8f0e9; --on-pri-c: #004f4a; --sec-c: #cce8e4; --on-sec-c: #2b4c49; }
+
+    .tone-purple { --ac: #f5c5f7; --on-ac: #5e3a63; --ap: #78527c; --on-ap: #fff7fa; }
+    .tone-blue   { --ac: #b6ccff; --on-ac: #2d426d; --ap: #4a5f8b; --on-ap: #f9f8ff; }
+    .tone-green  { --ac: #bbefc2; --on-ac: #2b5a38; --ap: #3a6945; --on-ap: #e8ffe8; }
+    .tone-orange { --ac: #ffb192; --on-ac: #633019; --ap: #8b5037; --on-ap: #fff7f5; }
+    .tone-teal   { --ac: #a8f0e9; --on-ac: #025c57; --ap: #1c6a65; --on-ap: #e1fffb; }
 
     html[data-theme="dark"] {
       color-scheme: dark;
@@ -94,21 +85,16 @@
       --ter-c: #693843;
       --on-ter-c: #ffd9df;
     }
-    html[data-theme="dark"][data-accent="blue"] {
-      --pri: #aec6ff; --on-pri: #142c5c; --pri-c: #2d467a; --on-pri-c: #d6e2ff;
-    }
-    html[data-theme="dark"][data-accent="green"] {
-      --pri: #9ad4a8; --on-pri: #0f3a1d; --pri-c: #205230; --on-pri-c: #b6f1c3;
-    }
-    html[data-theme="dark"][data-accent="pink"] {
-      --pri: #ffb1c5; --on-pri: #56182c; --pri-c: #732f45; --on-pri-c: #ffd9e2;
-    }
-    html[data-theme="dark"][data-accent="orange"] {
-      --pri: #ffb595; --on-pri: #54220a; --pri-c: #73391d; --on-pri-c: #ffdbca;
-    }
-    html[data-theme="dark"][data-accent="teal"] {
-      --pri: #88d6ce; --on-pri: #003b37; --pri-c: #00544f; --on-pri-c: #a8f0e9;
-    }
+    html[data-theme="dark"][data-accent="blue"]   { --pri: #aec6ff; --on-pri: #142c5c; --pri-c: #2d467a; --on-pri-c: #d6e2ff; }
+    html[data-theme="dark"][data-accent="green"]  { --pri: #9ad4a8; --on-pri: #0f3a1d; --pri-c: #205230; --on-pri-c: #b6f1c3; }
+    html[data-theme="dark"][data-accent="pink"]   { --pri: #ffb1c5; --on-pri: #56182c; --pri-c: #732f45; --on-pri-c: #ffd9e2; }
+    html[data-theme="dark"][data-accent="orange"] { --pri: #ffb595; --on-pri: #54220a; --pri-c: #73391d; --on-pri-c: #ffdbca; }
+    html[data-theme="dark"][data-accent="teal"]   { --pri: #88d6ce; --on-pri: #003b37; --pri-c: #00544f; --on-pri-c: #a8f0e9; }
+    html[data-theme="dark"] .tone-purple { --ac: #644667; --on-ac: #fed7ff; --ap: #e0bbe1; --on-ap: #4e3252; }
+    html[data-theme="dark"] .tone-blue   { --ac: #435274; --on-ac: #d9e3ff; --ap: #b7c6ee; --on-ap: #304060; }
+    html[data-theme="dark"] .tone-green  { --ac: #375a3e; --on-ac: #c5edc9; --ap: #a9d0ad; --on-ap: #25472d; }
+    html[data-theme="dark"] .tone-orange { --ac: #754733; --on-ac: #ffdccf; --ap: #f8b89f; --on-ap: #603523; }
+    html[data-theme="dark"] .tone-teal   { --ac: #265b57; --on-ac: #b8eee8; --ap: #9bd0cb; --on-ap: #0e4844; }
 
     *, *::before, *::after {
       box-sizing: border-box;
@@ -117,6 +103,7 @@
     html {
       font-size: var(--f-size);
       scroll-behavior: smooth;
+      scroll-padding-top: 96px;
       -webkit-text-size-adjust: 100%;
     }
     body, button, input, select, textarea, label, option {
@@ -129,9 +116,7 @@
       letter-spacing: -0.02em;
       font-variation-settings: var(--f-head-fvs);
     }
-    .btn {
-      font-variation-settings: var(--f-btn-fvs);
-    }
+    .btn { font-variation-settings: var(--f-btn-fvs); }
     body {
       margin: 0;
       background: var(--bg);
@@ -142,28 +127,27 @@
     html.theme-anim, html.theme-anim * {
       transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease !important;
     }
-
-    .svg-ic {
-      width: 1.32em; height: 1.32em; flex: none;
-      fill: currentColor; stroke: none;
-    }
-    .morph-theme-svg {
-      width: 24px; height: 24px;
-      overflow: visible; pointer-events: none;
+    html.page-paused *, html.page-paused *::before, html.page-paused *::after {
+      animation-play-state: paused !important;
     }
 
-    /* Scroll-Driven Morphing Ambient Background */
+    .svg-ic { width: 1.32em; height: 1.32em; flex: none; fill: currentColor; stroke: none; }
+    .morph-theme-svg { width: 24px; height: 24px; overflow: visible; pointer-events: none; }
+
+    /* 3-Layer Scroll-Driven Morphing Ambient Background (Copied from reference) */
     .ambient-canvas {
       position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
       contain: layout style paint;
     }
     .ambient-canvas > div { position: absolute; }
-    .ambient-canvas svg { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.42; fill: var(--pri-c); }
+    .ambient-canvas svg { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.48; fill: var(--pri-c); }
     .ambient-canvas g { transform-origin: 0 0; }
-    .amb-a { width: clamp(320px, 50vw, 720px); right: calc(clamp(320px, 50vw, 720px) * -0.34); top: 6vh; }
-    .amb-b { width: clamp(220px, 30vw, 420px); left: calc(clamp(220px, 30vw, 420px) * -0.36); bottom: -6vh; }
+    .amb-a { width: clamp(320px, 50vw, 740px); right: calc(clamp(320px, 50vw, 740px) * -0.34); top: 6vh; }
+    .amb-b { width: clamp(220px, 30vw, 430px); left: calc(clamp(220px, 30vw, 430px) * -0.36); bottom: -6vh; }
+    .amb-c { width: clamp(96px, 11vw, 175px); right: 7vw; bottom: 12vh; }
 
     .container { max-width: 960px; margin: 0 auto; padding-inline: 20px; }
+    :focus-visible { outline: 3px solid var(--pri); outline-offset: 3px; border-radius: 12px; }
 
     /* Floating Material You Expressive Top Bar */
     .topbar { position: sticky; top: 0; z-index: 40; padding: 12px 0; }
@@ -173,18 +157,17 @@
       border-radius: 999px;
       padding: 8px 12px;
     }
-    .brand {
-      margin-right: auto;
-      padding-left: 10px;
-      font-size: 1.18rem;
-      white-space: nowrap;
-    }
+    .brand { margin-right: auto; padding-left: 10px; font-size: 1.18rem; white-space: nowrap; }
 
     .ic-btn, .btn, .dlg-close, .upload-pill {
       border: 0; cursor: pointer;
       border-radius: 28px;
       user-select: none; -webkit-user-select: none;
       touch-action: manipulation;
+      transform-origin: center center;
+    }
+    html.has-js :is(.btn, .upload-pill, .ic-btn, .dlg-close):not(.fx-reveal) {
+      transition: background-color 0.22s ease, color 0.22s ease !important;
     }
     .ic-btn {
       display: inline-grid; place-items: center;
@@ -205,54 +188,70 @@
     .btn-ter { background: var(--ter-c); color: var(--on-ter-c); }
     .btn-block { width: 100%; }
 
-    /* Top Font Selector Pill Bar */
+    /* Hero Intro Wave (Copied from reference) */
+    .hero-head { padding: 18px 0 8px; }
+    .hero-head h1 { font-size: clamp(1.9rem, 3.8vw, 2.85rem); line-height: 1.08; }
+    .hero-head h1 .hl { color: var(--pri); }
+    .hero-lead { font-size: 1.04rem; color: var(--ink-muted); margin: 10px 0 0; max-width: 40em; }
+
+    html.has-js .hero-head h1:not(.hero-ready),
+    html.has-js .hero-head .hero-lead:not(.hero-ready) { opacity: 0; }
+    .hero-word { display: inline-block; white-space: nowrap; }
+    .hero-ch {
+      display: inline-block; transform-origin: 50% 75%;
+      animation: heroCharWave 0.64s cubic-bezier(0.22, 1.28, 0.36, 1) var(--d, 0ms) both;
+    }
+    .hero-wd {
+      display: inline-block;
+      animation: heroWordWave 0.54s cubic-bezier(0.22, 1.12, 0.36, 1) var(--d, 0ms) both;
+    }
+    .hero-block-in {
+      animation: heroBlockRise 0.62s cubic-bezier(0.22, 1.22, 0.36, 1) var(--d, 0ms) both;
+    }
+    @keyframes heroCharWave {
+      0% { opacity: 0; transform: translate3d(0, 16px, 0) rotate(9.5deg) scale(0.92); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+    }
+    @keyframes heroWordWave {
+      0% { opacity: 0; transform: translate3d(0, 11px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes heroBlockRise {
+      0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.97); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    /* Top Pill Font Selector Bar */
     .font-bar-card {
       background: var(--surf);
       border-radius: 32px;
       padding: 14px 16px;
-      margin-top: 16px;
+      margin-top: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
     }
-    .font-select-wrap {
-      position: relative;
-      flex: 1 1 260px;
-      display: flex;
-      align-items: center;
-    }
+    .font-select-wrap { position: relative; flex: 1 1 260px; display: flex; align-items: center; }
     .font-select {
       width: 100%;
-      appearance: none;
-      -webkit-appearance: none;
-      background: var(--surf-high);
-      color: var(--ink);
-      border: 0;
-      border-radius: 999px;
+      appearance: none; -webkit-appearance: none;
+      background: var(--surf-high); color: var(--ink);
+      border: 0; border-radius: 999px;
       padding: 14px 44px 14px 20px;
-      font-size: 1rem;
-      cursor: pointer;
-      outline: none;
+      font-size: 1rem; cursor: pointer; outline: none;
     }
-    .font-select:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px; }
     .select-chev {
-      position: absolute;
-      right: 16px;
-      pointer-events: none;
-      color: var(--ink-muted);
-      width: 20px;
-      height: 20px;
-      fill: currentColor;
+      position: absolute; right: 16px; pointer-events: none;
+      color: var(--ink-muted); width: 20px; height: 20px; fill: currentColor;
     }
     .upload-pill {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       background: var(--sec-c); color: var(--on-sec-c);
-      min-height: 48px; padding: 10px 20px; font-size: 0.96rem;
-      white-space: nowrap;
+      min-height: 48px; padding: 10px 20px; font-size: 0.96rem; white-space: nowrap;
     }
 
-    /* Main Panels */
+    /* Panels */
     .panel {
       background: var(--surf);
       border-radius: 34px;
@@ -267,123 +266,78 @@
       align-items: center; justify-content: space-between;
       gap: 10px;
     }
-    h1 { font-size: clamp(1.55rem, 3vw, 2.1rem); line-height: 1.15; }
     h2 { font-size: 1.25rem; }
-    .muted { color: var(--ink-muted); font-size: 0.94rem; margin: 2px 0 0; }
+    .muted { color: var(--ink-muted); font-size: 0.94rem; margin: 0; }
 
-    /* Exact Material 3 Expressive Sliders with Gap Around Thumb */
-    .sliders-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    /* Exact M3 Expressive Gap Sliders */
+    .sliders-stack { display: flex; flex-direction: column; gap: 12px; }
     .ctl-row {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      background: var(--surf-high);
-      padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 12px;
+      background: var(--surf-high); padding: 16px 18px;
       border-radius: 24px;
     }
     .ctl-label {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.96rem;
-      gap: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.96rem; gap: 10px;
     }
     .ctl-label b {
-      background: var(--pri-c);
-      color: var(--on-pri-c);
-      padding: 3px 12px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-variant-numeric: tabular-nums;
+      background: var(--pri-c); color: var(--on-pri-c);
+      padding: 3px 12px; border-radius: 999px;
+      font-size: 0.84rem; font-variant-numeric: tabular-nums;
     }
-    .m3-slider {
-      position: relative;
-      height: 28px;
-      display: flex;
-      align-items: center;
-    }
+    .m3-slider { position: relative; height: 28px; display: flex; align-items: center; }
     .m3-track-active {
-      position: absolute;
-      left: 0;
-      height: 14px;
-      border-radius: 999px;
-      background: var(--pri);
-      pointer-events: none;
+      position: absolute; left: 0; height: 14px; border-radius: 999px;
+      background: var(--pri); pointer-events: none;
     }
     .m3-track-inactive {
-      position: absolute;
-      height: 14px;
-      border-radius: 999px;
-      background: var(--surf-highest);
-      pointer-events: none;
+      position: absolute; height: 14px; border-radius: 999px;
+      background: var(--surf-highest); pointer-events: none;
     }
     .m3-thumb {
-      position: absolute;
-      top: 50%;
-      width: 5px;
-      height: 26px;
-      border-radius: 999px;
-      background: var(--pri);
-      transform: translate(-50%, -50%);
+      position: absolute; top: 50%; width: 5px; height: 26px; border-radius: 999px;
+      background: var(--pri); transform: translate(-50%, -50%);
       pointer-events: none;
       transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .m3-slider.is-dragging .m3-thumb {
-      transform: translate(-50%, -50%) scaleX(1.35) scaleY(1.08);
-    }
+    .m3-slider.is-dragging .m3-thumb { transform: translate(-50%, -50%) scaleX(1.38) scaleY(1.1); }
     .m3-slider input[type="range"] {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      opacity: 0;
-      cursor: pointer;
-      z-index: 3;
-      touch-action: pan-y;
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      margin: 0; opacity: 0; cursor: pointer; z-index: 3; touch-action: pan-y;
     }
 
-    /* Live Preview */
+    /* Preview & Export */
     .chip {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      background: var(--pri-c);
-      color: var(--on-pri-c);
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-size: 0.84rem; background: var(--pri-c); color: var(--on-pri-c);
     }
     .preview-box {
       background: var(--bg);
       border-radius: 26px;
       padding: 26px 22px;
-      min-height: 165px;
+      min-height: 160px;
       outline: none;
       font-size: var(--f-preview-size);
       line-height: 1.24;
       word-break: break-word;
     }
-    .preview-sub {
-      margin: 0;
+    .preview-sub { margin: 0; color: var(--ink-muted); font-size: 1rem; }
+    .filename-pill {
+      background: var(--surf-high);
       color: var(--ink-muted);
-      font-size: 1rem;
+      border-radius: 18px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      word-break: break-all;
     }
+    .filename-pill strong { color: var(--ink); }
 
     .download-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
-      margin-top: 6px;
     }
-    .status-line {
-      margin: 0;
-      font-size: 0.88rem;
-      color: var(--ink-muted);
-      min-height: 1.3em;
-    }
+    .status-line { margin: 0; font-size: 0.88rem; color: var(--ink-muted); min-height: 1.3em; }
 
     /* Theme Picker Dialog */
     dialog.m3-dialog {
@@ -392,10 +346,7 @@
     }
     dialog.m3-dialog::backdrop { background: rgba(16, 10, 16, 0.58); }
     dialog.m3-dialog[open] { animation: dlgPop 0.34s cubic-bezier(0.34, 1.38, 0.42, 1); }
-    @keyframes dlgPop {
-      from { opacity: 0; transform: translateY(18px) scale(0.94); }
-      to { opacity: 1; transform: none; }
-    }
+    @keyframes dlgPop { from { opacity: 0; transform: translateY(18px) scale(0.94); } to { opacity: 1; transform: none; } }
     .dlg-inner {
       position: relative; background: var(--surf);
       border-radius: 34px; padding: 24px;
@@ -413,18 +364,22 @@
       border-radius: 50%; border: 3px solid transparent; cursor: pointer;
       transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.22s;
     }
-    .swatch-btn.is-active {
-      border-color: var(--ink); border-radius: 13px; transform: scale(1.08);
-    }
+    .swatch-btn.is-active { border-color: var(--ink); border-radius: 13px; transform: scale(1.08); }
 
-    html.has-js .fx-reveal { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.96); }
+    /* Spring Scroll Reveal (Copied from reference) */
+    html.has-js .fx-reveal { opacity: 0; transform: translate3d(0, 26px, 0); }
     html.has-js .fx-reveal.is-in {
       opacity: 1; transform: none;
-      transition: opacity 0.48s cubic-bezier(0.2, 0, 0, 1), transform 0.68s cubic-bezier(0.34, 1.4, 0.42, 1);
+      transition: opacity 0.5s cubic-bezier(0.2, 0, 0, 1), transform 0.62s cubic-bezier(0.34, 1.32, 0.42, 1);
+    }
+    html.has-js .fx-reveal.fx-pop { transform: translate3d(0, 34px, 0) scale(0.94); }
+    html.has-js .fx-reveal.fx-pop.is-in {
+      opacity: 1; transform: none;
+      transition: opacity 0.45s cubic-bezier(0.2, 0, 0, 1), transform 0.7s cubic-bezier(0.34, 1.4, 0.42, 1);
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-      html.has-js .fx-reveal { opacity: 1 !important; transform: none !important; }
+      html.has-js .fx-reveal, html.has-js .hero-head h1, html.has-js .hero-head .hero-lead { opacity: 1 !important; transform: none !important; }
     }
   </style>
 </head>
@@ -438,9 +393,11 @@
     </defs>
   </svg>
 
+  <!-- 3-Layer Scroll-Driven Morphing Ambient Shapes -->
   <div class="ambient-canvas" aria-hidden="true">
-    <div class="amb-a"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path id="amb-path-a"></path></g></svg></div>
-    <div class="amb-b"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path id="amb-path-b"></path></g></svg></div>
+    <div class="amb-a"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path></path></g></svg></div>
+    <div class="amb-b"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path></path></g></svg></div>
+    <div class="amb-c"><svg viewBox="-1.05 -1.05 2.1 2.1"><g><path></path></g></svg></div>
   </div>
 
   <header class="topbar">
@@ -458,8 +415,13 @@
   </header>
 
   <main class="container">
+    <section class="hero-head" data-ambient="purple:sun8">
+      <h1>Variable <span class="hl">Font Studio</span></h1>
+      <p class="hero-lead">Pick any variable font, fine-tune its axes with live site-wide typography, and export a real customized TTF in milliseconds.</p>
+    </section>
+
     <!-- Top Pill Font Selector Bar -->
-    <section class="font-bar-card fx-reveal is-in" aria-label="Font Selector">
+    <section class="font-bar-card" id="font-bar-card" data-ambient="teal:clover4" aria-label="Font Selector">
       <div class="font-select-wrap">
         <select class="font-select" id="font-select" aria-label="Choose Variable Font"></select>
         <svg class="select-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.3 8.8a1.1 1.1 0 0 1 1.56 0L12 12.94l4.14-4.14a1.1 1.1 0 1 1 1.56 1.56l-4.92 4.92a1.1 1.1 0 0 1-1.56 0L6.3 10.36a1.1 1.1 0 0 1 0-1.56Z"/></svg>
@@ -472,11 +434,11 @@
     </section>
 
     <!-- Typography & Variable Axis Sliders Panel -->
-    <section class="panel fx-reveal is-in">
+    <section class="panel fx-reveal fx-pop" data-ambient="green:petal9">
       <div class="panel-head">
         <div>
-          <h1>Typography &amp; Style</h1>
-          <p class="muted">Adjust any slider to customize the font live across the entire website.</p>
+          <h2>Typography &amp; Style</h2>
+          <p class="muted">Changes apply live across the entire page.</p>
         </div>
         <span class="chip" id="active-font-badge">Google Sans Flex</span>
       </div>
@@ -486,18 +448,23 @@
       <button class="btn btn-tonal btn-block" id="reset-btn" type="button">Reset Font Defaults</button>
     </section>
 
-    <!-- Live Preview & Valid TTF Export Panel -->
-    <section class="panel fx-reveal">
+    <!-- Live Preview & Instant TTF Export Panel -->
+    <section class="panel fx-reveal fx-pop" data-ambient="orange:blossom6">
       <div class="panel-head">
-        <h2>Live Preview</h2>
-        <span class="muted">Click inside to type custom text</span>
+        <h2>Live Preview &amp; Export</h2>
+        <span class="chip" id="engine-badge">HarfBuzz WASM</span>
       </div>
+
       <div class="preview-box" id="preview-box" contenteditable="true" spellcheck="false">
         Expressive Variable Typography 0123456789 — Smooth curves &amp; dynamic weight.
       </div>
       <p class="preview-sub">
         The quick brown fox jumps over the lazy dog. Aa Bb Cc Gg Qq Rr &amp; @ #
       </p>
+
+      <div class="filename-pill">
+        Output filename: <strong id="output-filename">GoogleSansFlex-ROND-100-wght-450.ttf</strong>
+      </div>
 
       <div class="download-grid">
         <button class="btn btn-fill" id="download-instanced-ttf" type="button">
@@ -536,11 +503,23 @@
     (() => {
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      /* 1. Sub-Stepped Material 3 Expressive Spring Physics (Copied from reference) */
+      /* 0. Crisp Brightness-Slider Style Haptic Tick Engine */
+      let lastHapticAt = 0;
+      function triggerHaptic(ms = 5, minInterval = 22) {
+        if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+        const now = performance.now();
+        if (now - lastHapticAt < minInterval) return;
+        lastHapticAt = now;
+        try { navigator.vibrate(ms); } catch {}
+      }
+
+      /* 1. Buttery Sub-Stepped Material 3 Expressive Spring Physics (Copied from reference) */
       const PILL_SEL = '.btn, .upload-pill';
       const CIRCLE_SEL = '.ic-btn, .dlg-close';
       const SPRING_SEL = `${PILL_SEL}, ${CIRCLE_SEL}`;
       const springMap = new WeakMap();
+      let sizeEpoch = 0;
+      window.addEventListener('resize', () => { sizeEpoch++; }, { passive: true });
 
       function getSpring(el) {
         let st = springMap.get(el);
@@ -548,7 +527,7 @@
           const isCircle = el.matches(CIRCLE_SEL);
           const restR = Math.max(18, Math.round((el.offsetHeight || (isCircle ? 44 : 54)) / 2));
           st = {
-            isCircle, restR,
+            isCircle, restR, epoch: sizeEpoch,
             r: restR, vr: 0, targetR: restR,
             sx: 1, vsx: 0, targetSx: 1,
             sy: 1, vsy: 0, targetSy: 1,
@@ -556,6 +535,9 @@
             hovered: false, pressed: false
           };
           springMap.set(el, st);
+        } else if (st.epoch !== sizeEpoch) {
+          st.restR = Math.max(18, Math.round((el.offsetHeight || (st.isCircle ? 44 : 54)) / 2));
+          st.epoch = sizeEpoch;
         }
         return st;
       }
@@ -563,11 +545,13 @@
       function runSpring(el, st) {
         if (reduceMotion) {
           st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
+          st.vr = st.vsx = st.vsy = 0;
           el.style.borderRadius = `${st.r.toFixed(2)}px`;
           el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
           return;
         }
         if (st.raf) return;
+        el.style.willChange = 'transform, border-radius';
         st.last = performance.now();
         const step = (now) => {
           let frameDt = Math.min(0.036, Math.max(0.002, (now - st.last) / 1000));
@@ -584,16 +568,18 @@
             st.vsy += ((st.targetSy - st.sy) * kS - st.vsy * dS) * dt;
             st.sy += st.vsy * dt;
           }
-          el.style.borderRadius = `${Math.max(8, Math.min(st.restR + 2, st.r)).toFixed(2)}px`;
+          el.style.borderRadius = `${Math.max(6, Math.min(st.restR + 2, st.r)).toFixed(2)}px`;
           el.style.transform = `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
           if (
             Math.abs(st.targetR - st.r) < 0.05 && Math.abs(st.vr) < 0.25 &&
-            Math.abs(st.targetSx - st.sx) < 0.0005 && Math.abs(st.targetSy - st.sy) < 0.0005
+            Math.abs(st.targetSx - st.sx) < 0.0005 && Math.abs(st.vsx) < 0.006 &&
+            Math.abs(st.targetSy - st.sy) < 0.0005 && Math.abs(st.vsy) < 0.006
           ) {
             st.r = st.targetR; st.sx = st.targetSx; st.sy = st.targetSy;
             st.vr = st.vsx = st.vsy = 0;
             el.style.borderRadius = `${st.r.toFixed(2)}px`;
             el.style.transform = (st.sx === 1 && st.sy === 1) ? '' : `scale3d(${st.sx.toFixed(4)}, ${st.sy.toFixed(4)}, 1)`;
+            el.style.willChange = '';
             st.raf = 0;
           } else {
             st.raf = requestAnimationFrame(step);
@@ -605,12 +591,12 @@
       function syncSpringTarget(el) {
         const st = getSpring(el);
         if (st.pressed) {
-          st.targetR = st.isCircle ? 11 : 12;
-          st.targetSx = st.isCircle ? 0.91 : 0.965;
-          st.targetSy = st.isCircle ? 0.91 : 0.935;
+          st.targetR = st.isCircle ? 11 : 10;
+          st.targetSx = st.isCircle ? 0.91 : 0.962;
+          st.targetSy = st.isCircle ? 0.91 : 0.928;
         } else if (st.hovered) {
-          st.targetR = st.isCircle ? 16 : 20;
-          st.targetSx = 1.012; st.targetSy = 1.012;
+          st.targetR = st.isCircle ? 16 : 18;
+          st.targetSx = 1.015; st.targetSy = 1.015;
         } else {
           st.targetR = st.restR;
           st.targetSx = 1; st.targetSy = 1;
@@ -624,11 +610,11 @@
         const el = activeSpringEl;
         activeSpringEl = null;
         const st = getSpring(el);
-        const minHold = immediate ? 0 : Math.max(0, 140 - (performance.now() - st.pressedAt));
+        const minHold = immediate ? 0 : Math.max(0, 150 - (performance.now() - st.pressedAt));
         clearTimeout(st.holdTimer);
         const finish = () => {
           st.pressed = false;
-          if (!reduceMotion) { st.vsx += 0.24; st.vsy += 0.28; }
+          if (!reduceMotion) { st.vsx += 0.28; st.vsy += 0.34; }
           syncSpringTarget(el);
         };
         if (minHold > 0) st.holdTimer = setTimeout(finish, minHold);
@@ -641,8 +627,10 @@
         releaseActive(true);
         activeSpringEl = el;
         const st = getSpring(el);
+        clearTimeout(st.holdTimer);
         st.pressed = true;
         st.pressedAt = performance.now();
+        triggerHaptic(6, 35);
         syncSpringTarget(el);
       }, { passive: true });
       document.addEventListener('pointerover', (e) => {
@@ -660,20 +648,192 @@
         if (st.hovered) { st.hovered = false; syncSpringTarget(el); }
       });
       ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => releaseActive(false), { passive: true }));
+      window.addEventListener('scroll', () => releaseActive(true), { passive: true });
 
-      /* 2. Axis Labels, Ordering & Units */
+      /* 2. Hero Character Wave & Word Wave Intro (Copied from reference) */
+      (() => {
+        const heroH1 = document.querySelector('.hero-head h1');
+        const heroLead = document.querySelector('.hero-head .hero-lead');
+        const barCard = document.getElementById('font-bar-card');
+        if (!reduceMotion && heroH1 && !heroH1.classList.contains('hero-ready')) {
+          let chIdx = 0;
+          const wrapTextNode = (node, target) => {
+            node.nodeValue.split(/(\s+)/).forEach(part => {
+              if (!part) return;
+              if (/^\s+$/.test(part)) target.appendChild(document.createTextNode(part));
+              else {
+                const wSpan = document.createElement('span');
+                wSpan.className = 'hero-word';
+                for (const ch of part) {
+                  const cSpan = document.createElement('span');
+                  cSpan.className = 'hero-ch';
+                  cSpan.style.setProperty('--d', `${chIdx * 24}ms`);
+                  cSpan.textContent = ch;
+                  wSpan.appendChild(cSpan);
+                  chIdx++;
+                }
+                target.appendChild(wSpan);
+              }
+            });
+          };
+          const frag = document.createDocumentFragment();
+          [...heroH1.childNodes].forEach(node => {
+            if (node.nodeType === 3) wrapTextNode(node, frag);
+            else if (node.nodeType === 1) {
+              const clone = node.cloneNode(false);
+              [...node.childNodes].forEach(sub => sub.nodeType === 3 ? wrapTextNode(sub, clone) : clone.appendChild(sub.cloneNode(true)));
+              frag.appendChild(clone);
+            }
+          });
+          heroH1.textContent = '';
+          heroH1.appendChild(frag);
+          heroH1.classList.add('hero-ready');
+        } else if (heroH1) heroH1.classList.add('hero-ready');
+
+        if (!reduceMotion && heroLead && !heroLead.classList.contains('hero-ready')) {
+          const frag = document.createDocumentFragment();
+          let wIdx = 0;
+          heroLead.textContent.split(/(\s+)/).forEach(part => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(part));
+            else {
+              const s = document.createElement('span');
+              s.className = 'hero-wd';
+              s.style.setProperty('--d', `${140 + wIdx * 16}ms`);
+              s.textContent = part;
+              frag.appendChild(s);
+              wIdx++;
+            }
+          });
+          heroLead.textContent = '';
+          heroLead.appendChild(frag);
+          heroLead.classList.add('hero-ready');
+        } else if (heroLead) heroLead.classList.add('hero-ready');
+
+        if (!reduceMotion && barCard) {
+          barCard.style.setProperty('--d', '220ms');
+          barCard.classList.add('hero-block-in');
+          setTimeout(() => { barCard.classList.remove('hero-block-in'); barCard.style.removeProperty('--d'); }, 920);
+        }
+      })();
+
+      /* 3. 3-Layer Polar-Wave Scroll-Driven Ambient Background (Copied from reference) */
+      const SHAPES = {
+        petal9: [9, 0.058], sun8: [8, 0.105], blossom6: [6, 0.13],
+        clover4: [4, 0.145], star10: [10, 0.085], gem7: [7, 0.09],
+        pent5: [5, 0.072], tri3: [3, 0.135], scallo12: [12, 0.042]
+      };
+      const PTS = 72;
+      function computeRadii(name) {
+        const out = new Array(PTS);
+        const [lobes, amp] = SHAPES[name] || SHAPES.petal9;
+        for (let i = 0; i < PTS; i++) {
+          const t = (Math.PI * 2 * i) / PTS;
+          out[i] = (1 + amp * Math.cos(lobes * (t + Math.PI / 2))) / (1 + amp);
+        }
+        return out;
+      }
+      function radiiToSvgPath(radii, scale = 0.96) {
+        const coords = radii.map((r, i) => {
+          const t = (Math.PI * 2 * i) / PTS;
+          return [scale * r * Math.cos(t), scale * r * Math.sin(t)];
+        });
+        let d = `M${coords[0][0].toFixed(3)},${coords[0][1].toFixed(3)}`;
+        for (let i = 0; i < PTS; i++) {
+          const a = coords[(i + PTS - 1) % PTS], b = coords[i], c = coords[(i + 1) % PTS], e = coords[(i + 2) % PTS];
+          d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(3)},${(b[1] + (c[1] - a[1]) / 6).toFixed(3)} ` +
+               `${(c[0] - (e[0] - b[0]) / 6).toFixed(3)},${(c[1] - (e[1] - b[1]) / 6).toFixed(3)} ` +
+               `${c[0].toFixed(3)},${c[1].toFixed(3)}`;
+        }
+        return d + 'Z';
+      }
+
+      (() => {
+        const canvas = document.querySelector('.ambient-canvas');
+        const sections = [...document.querySelectorAll('[data-ambient]')];
+        if (!canvas || sections.length < 2) return;
+        const pA = canvas.querySelector('.amb-a path'), pB = canvas.querySelector('.amb-b path'), pC = canvas.querySelector('.amb-c path');
+        const gA = canvas.querySelector('.amb-a g'), gB = canvas.querySelector('.amb-b g'), gC = canvas.querySelector('.amb-c g');
+        const radCache = {};
+        const getRad = (name) => radCache[name] || (radCache[name] = computeRadii(name));
+        let anchors = [], cur = 0, tgt = 0, raf = 0;
+
+        function hexToRgb(hex) {
+          hex = (hex || '').trim().replace('#', '');
+          if (hex.length === 3) hex = hex.replace(/./g, '$&$&');
+          return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) || 0);
+        }
+        function probeTone(tone) {
+          const el = document.createElement('div');
+          el.className = `tone-${tone}`; el.style.display = 'none';
+          document.body.appendChild(el);
+          const cs = getComputedStyle(el);
+          const res = { ac: hexToRgb(cs.getPropertyValue('--ac')), ap: hexToRgb(cs.getPropertyValue('--ap')) };
+          el.remove();
+          return res;
+        }
+        function measure() {
+          anchors = sections.map(sec => {
+            const [tone, shape] = (sec.dataset.ambient || 'purple:sun8').split(':');
+            const r = sec.getBoundingClientRect();
+            return { y: r.top + window.scrollY + r.height / 2, shape, col: probeTone(tone) };
+          });
+        }
+        const mix = (a, b, t) => a + (b - a) * t;
+        const mixRgb = (a, b, t) => `rgb(${[0,1,2].map(i => Math.round(mix(a[i], b[i], t))).join(',')})`;
+        const blendArr = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+        const at = (k) => anchors[((k % anchors.length) + anchors.length) % anchors.length];
+
+        function scrollPos() {
+          const y = window.scrollY + innerHeight * 0.5;
+          if (y <= anchors[0].y) return 0;
+          for (let i = 0; i < anchors.length - 1; i++) {
+            if (y <= anchors[i + 1].y) return i + (y - anchors[i].y) / Math.max(1, anchors[i + 1].y - anchors[i].y);
+          }
+          return anchors.length - 1;
+        }
+        function paint(f) {
+          const i = Math.min(anchors.length - 1, Math.floor(f));
+          let t = f - i; t = t * t * (3 - 2 * t);
+          pA.setAttribute('d', radiiToSvgPath(blendArr(getRad(at(i).shape), getRad(at(i + 1).shape), t)));
+          pB.setAttribute('d', radiiToSvgPath(blendArr(getRad(at(i + 2).shape), getRad(at(i + 3).shape), t)));
+          pC.setAttribute('d', radiiToSvgPath(blendArr(getRad(at(i + 1).shape), getRad(at(i + 2).shape), t)));
+          pA.style.fill = mixRgb(at(i).col.ac, at(i + 1).col.ac, t);
+          pB.style.fill = mixRgb(at(i + 1).col.ap, at(i + 2).col.ap, t);
+          pC.style.fill = mixRgb(at(i + 2).col.ac, at(i + 3).col.ac, t);
+          gA.style.transform = `scale(${(1 + 0.035 * Math.sin(f * Math.PI)).toFixed(4)})`;
+          gB.style.transform = `scale(${(1 - 0.03 * Math.sin(f * Math.PI)).toFixed(4)})`;
+          gC.style.transform = `scale(${(1 + 0.025 * Math.cos(f * Math.PI)).toFixed(4)})`;
+        }
+        function tick() {
+          tgt = scrollPos(); cur += (tgt - cur) * 0.14;
+          if (Math.abs(tgt - cur) < 0.0008) cur = tgt;
+          paint(cur);
+          raf = cur !== tgt ? requestAnimationFrame(tick) : 0;
+        }
+        const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+        measure(); cur = tgt = scrollPos(); paint(cur);
+        if (!reduceMotion) {
+          window.addEventListener('scroll', kick, { passive: true });
+          window.addEventListener('resize', () => { measure(); kick(); });
+          window.addEventListener('load', () => { measure(); kick(); });
+        }
+        document.addEventListener('site:theme', () => { measure(); paint(cur); });
+      })();
+
+      /* 4. Font State, Dynamic Axis Naming & Exact M3 Gap Sliders */
       const AXIS_INFO = {
-        ROND: { label: 'Font Roundness (ROND)', unit: '%' },
-        wght: { label: 'Thickness (Weight)', unit: '' },
-        wdth: { label: 'Width (Stretch)', unit: '%' },
-        slnt: { label: 'Slant (Tilt)', unit: '°' },
-        opsz: { label: 'Optical Size (opsz)', unit: '' },
-        GRAD: { label: 'Grade (GRAD)', unit: '' },
-        CASL: { label: 'Casual (CASL)', unit: '' },
-        CRSV: { label: 'Cursive (CRSV)', unit: '' },
-        MONO: { label: 'Monospace (MONO)', unit: '' },
-        SOFT: { label: 'Softness (SOFT)', unit: '' },
-        WONK: { label: 'Wonky (WONK)', unit: '' }
+        ROND: { label: 'Font Roundness (ROND)', short: 'Rounded', unit: '%' },
+        wght: { label: 'Thickness (Weight)', short: 'Weight', unit: '' },
+        wdth: { label: 'Width (Stretch)', short: 'Width', unit: '%' },
+        slnt: { label: 'Slant (Tilt)', short: 'Slant', unit: '°' },
+        opsz: { label: 'Optical Size (opsz)', short: 'Opsz', unit: '' },
+        GRAD: { label: 'Grade (GRAD)', short: 'Grade', unit: '' },
+        CASL: { label: 'Casual (CASL)', short: 'Casual', unit: '' },
+        CRSV: { label: 'Cursive (CRSV)', short: 'Cursive', unit: '' },
+        MONO: { label: 'Monospace (MONO)', short: 'Mono', unit: '' },
+        SOFT: { label: 'Softness (SOFT)', short: 'Soft', unit: '' },
+        WONK: { label: 'Wonky (WONK)', short: 'Wonk', unit: '' }
       };
       const AXIS_ORDER = ['ROND', 'wght', 'wdth', 'slnt', 'opsz', 'GRAD', 'CASL', 'CRSV', 'MONO', 'SOFT', 'WONK'];
 
@@ -703,7 +863,29 @@
       const selectEl = document.getElementById('font-select');
       const stackEl = document.getElementById('sliders-stack');
       const badgeEl = document.getElementById('active-font-badge');
+      const engineBadge = document.getElementById('engine-badge');
+      const outFilenameEl = document.getElementById('output-filename');
       const statusEl = document.getElementById('export-status');
+
+      function buildCustomFilename(ext = 'ttf') {
+        const base = currentFont.name.replace(/\s*\(Imported\)$/, '').replace(/[^a-zA-Z0-9]+/g, '');
+        const parts = [];
+        const keys = Object.keys(currentFont.axes || {}).sort((a, b) => {
+          const ia = AXIS_ORDER.indexOf(a), ib = AXIS_ORDER.indexOf(b);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        for (const tag of keys) {
+          const val = values[tag];
+          const def = currentFont.axes[tag]?.default;
+          if (tag === 'ROND' || tag === 'wght' || Number(val) !== Number(def)) {
+            const label = AXIS_INFO[tag]?.short || tag;
+            const cleanVal = String(val).replace(/\.0+$/, '');
+            parts.push(`${label}-${cleanVal}`);
+          }
+        }
+        const suffix = parts.length ? '-' + parts.join('-') : '-Custom';
+        return `${base}${suffix}.${ext}`;
+      }
 
       function parseFvarFromBuffer(buf) {
         try {
@@ -711,9 +893,7 @@
           const numTables = dv.getUint16(4, false);
           for (let i = 0; i < numTables; i++) {
             const rec = 12 + i * 16;
-            const tag = String.fromCharCode(
-              dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3)
-            );
+            const tag = String.fromCharCode(dv.getUint8(rec), dv.getUint8(rec + 1), dv.getUint8(rec + 2), dv.getUint8(rec + 3));
             if (tag === 'fvar') {
               const off = dv.getUint32(rec + 8, false);
               const axesOff = dv.getUint16(off + 4, false);
@@ -722,15 +902,12 @@
               const axes = {};
               for (let a = 0; a < axisCount; a++) {
                 const p = off + axesOff + a * axisSize;
-                const aTag = String.fromCharCode(
-                  dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3)
-                );
+                const aTag = String.fromCharCode(dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3));
                 const min = +(dv.getInt32(p + 4, false) / 65536).toFixed(3);
                 const def = +(dv.getInt32(p + 8, false) / 65536).toFixed(3);
                 const max = +(dv.getInt32(p + 12, false) / 65536).toFixed(3);
                 const span = max - min;
-                const step = span <= 2 ? 0.05 : (aTag === 'slnt' ? 0.5 : 1);
-                axes[aTag] = { min, max, default: def, step };
+                axes[aTag] = { min, max, default: def, step: span <= 2 ? 0.05 : (aTag === 'slnt' ? 0.5 : 1) };
               }
               return axes;
             }
@@ -757,13 +934,11 @@
         } catch {}
       }
 
-      /* Exact M3 Expressive Gap Track Painter (matches reference screenshots) */
       function paintM3Slider(wrap, input) {
         const min = Number(input.min), max = Number(input.max), val = Number(input.value);
         const pct = (val - min) / Math.max(0.0001, max - min);
         const w = wrap.clientWidth || 280;
-        const pad = 3;
-        const cx = pad + pct * (w - pad * 2);
+        const cx = 3 + pct * (w - 6);
         const gap = 9;
 
         const actEl = wrap.querySelector('.m3-track-active');
@@ -787,12 +962,12 @@
         const entries = Object.entries(values);
         const fvs = entries.map(([k, v]) => `"${k}" ${v}`).join(', ');
         const headFvs = entries.map(([k, v]) => {
-          if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 240)}`;
+          if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 250)}`;
           if (k === 'opsz') return `"opsz" ${Math.min(currentFont.axes.opsz?.max ?? 72, Math.max(Number(v), 48))}`;
           return `"${k}" ${v}`;
         }).join(', ');
         const btnFvs = entries.map(([k, v]) => {
-          if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 190)}`;
+          if (k === 'wght') return `"wght" ${Math.min(currentFont.axes.wght?.max ?? 900, Number(v) + 200)}`;
           return `"${k}" ${v}`;
         }).join(', ');
 
@@ -804,6 +979,7 @@
         rs.setProperty('--f-head-fvs', headFvs || fvs || 'normal');
         rs.setProperty('--f-btn-fvs', btnFvs || fvs || 'normal');
         badgeEl.textContent = currentFont.name;
+        outFilenameEl.textContent = buildCustomFilename('ttf');
       }
 
       function createSliderRow(label, min, max, step, val, unit, onChange) {
@@ -823,19 +999,32 @@
         const wrap = row.querySelector('.m3-slider');
         const input = row.querySelector('input');
         const out = row.querySelector('b');
+        let lastTickBucket = Math.round(((val - min) / Math.max(0.0001, max - min)) * 36);
 
         const update = () => paintM3Slider(wrap, input);
         sliderUpdaters.push(update);
 
-        input.addEventListener('pointerdown', () => wrap.classList.add('is-dragging'), { passive: true });
+        input.addEventListener('pointerdown', () => {
+          wrap.classList.add('is-dragging');
+          triggerHaptic(6, 20);
+        }, { passive: true });
         ['pointerup', 'pointercancel', 'blur'].forEach(ev =>
           input.addEventListener(ev, () => wrap.classList.remove('is-dragging'), { passive: true })
         );
         input.addEventListener('input', () => {
+          const num = Number(input.value);
           out.textContent = `${input.value}${unit}`;
           update();
-          onChange(Number(input.value));
+          onChange(num);
           applyTypographyGlobally();
+
+          // Brightness-slider style tick-tick haptic on discrete detents
+          const bucket = Math.round(((num - min) / Math.max(0.0001, max - min)) * 36);
+          if (bucket !== lastTickBucket) {
+            lastTickBucket = bucket;
+            const isEdge = num <= min || num >= max;
+            triggerHaptic(isEdge ? 10 : 4, 18);
+          }
         });
         return row;
       }
@@ -855,24 +1044,18 @@
           return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
         });
 
-        // Put ROND first if available, then Font Size / Height, then remaining axes (matches screenshot)
         let sizeInserted = false;
         const insertSize = () => {
           if (sizeInserted) return;
           sizeInserted = true;
-          stackEl.appendChild(
-            createSliderRow('Font Size / Height', 11, 22, 0.5, baseSize, 'px', (v) => { baseSize = v; })
-          );
+          stackEl.appendChild(createSliderRow('Font Size / Height', 11, 22, 0.5, baseSize, 'px', (v) => { baseSize = v; }));
         };
 
         if (!axisKeys.includes('ROND')) insertSize();
-
         axisKeys.forEach((tag) => {
           const cfg = currentFont.axes[tag];
           const meta = AXIS_INFO[tag] || { label: `Axis (${tag})`, unit: '' };
-          stackEl.appendChild(
-            createSliderRow(meta.label, cfg.min, cfg.max, cfg.step, values[tag], meta.unit, (v) => { values[tag] = v; })
-          );
+          stackEl.appendChild(createSliderRow(meta.label, cfg.min, cfg.max, cfg.step, values[tag], meta.unit, (v) => { values[tag] = v; }));
           if (tag === 'ROND') insertSize();
         });
 
@@ -901,9 +1084,7 @@
         await face.load();
         document.fonts.add(face);
 
-        const detectedAxes = parseFvarFromBuffer(buf) || {
-          wght: { min: 100, max: 1000, step: 1, default: 450 }
-        };
+        const detectedAxes = parseFvarFromBuffer(buf) || { wght: { min: 100, max: 1000, step: 1, default: 450 } };
         const customFont = {
           id: `local-${Date.now()}`,
           name: `${cleanName} (Imported)`,
@@ -919,11 +1100,12 @@
       });
 
       document.getElementById('reset-btn').addEventListener('click', () => {
+        triggerHaptic(12, 0);
         resetValues();
         renderSliders();
       });
 
-      /* 3. Genuine Browser-Side Variable Font Instancing via Pyodide + fontTools */
+      /* 5. Fast HarfBuzz hb-subset.wasm Instancer (~40ms) + Pyodide fontTools Fallback */
       function triggerDownload(filename, blobOrText, mime) {
         const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type: mime });
         const url = URL.createObjectURL(blob);
@@ -938,34 +1120,102 @@
 
       async function fetchSourceBytes() {
         const res = await fetch(currentFont.file);
-        if (!res.ok) throw new Error(`Font file not found (${res.status}). Run the import workflow first.`);
+        if (!res.ok) throw new Error(`Font file not found (${res.status}).`);
         const bytes = new Uint8Array(await res.arrayBuffer());
-        // Verify SFNT header (0x00010000 for TrueType or "OTTO" for CFF)
         const sig = (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
         if (sig !== 0x00010000 && sig !== 0x4F54544F && sig !== 0x74727565) {
-          throw new Error('Source file is not a valid TTF/OTF binary.');
+          throw new Error('Source file is not a valid TrueType/OpenType binary.');
         }
         return bytes;
       }
 
+      let hbSubsetExports = null;
+      async function getHarfBuzzSubset() {
+        if (hbSubsetExports !== null) return hbSubsetExports;
+        const urls = [
+          'assets/vendor/hb-subset.wasm',
+          'https://cdn.jsdelivr.net/npm/harfbuzzjs/hb-subset.wasm'
+        ];
+        for (const u of urls) {
+          try {
+            const res = await fetch(u);
+            if (!res.ok) continue;
+            const buf = await res.arrayBuffer();
+            const { instance } = await WebAssembly.instantiate(buf, {
+              env: { emscripten_notify_memory_growth: () => {} }
+            });
+            const ex = instance.exports;
+            if (typeof ex.hb_subset_input_pin_axis_location === 'function' && typeof ex.hb_subset_or_fail === 'function') {
+              hbSubsetExports = ex;
+              engineBadge.textContent = 'HarfBuzz WASM · Instant';
+              return ex;
+            }
+          } catch {}
+        }
+        hbSubsetExports = false;
+        engineBadge.textContent = 'fontTools Engine';
+        return false;
+      }
+
+      function tagToU32(tag) {
+        return ((tag.charCodeAt(0) << 24) | (tag.charCodeAt(1) << 16) | (tag.charCodeAt(2) << 8) | tag.charCodeAt(3)) >>> 0;
+      }
+
+      function instanceWithHarfBuzz(hb, srcBytes, axesMap) {
+        const ptr = hb.malloc(srcBytes.byteLength);
+        new Uint8Array(hb.memory.buffer).set(srcBytes, ptr);
+        const blob = hb.hb_blob_create(ptr, srcBytes.byteLength, 2, ptr, 0);
+        const face = hb.hb_face_create(blob, 0);
+        hb.hb_blob_destroy(blob);
+
+        const input = hb.hb_subset_input_create_or_fail();
+        if (typeof hb.hb_subset_input_keep_everything === 'function') {
+          hb.hb_subset_input_keep_everything(input);
+        } else {
+          if (typeof hb.hb_subset_input_glyph_set === 'function' && typeof hb.hb_set_invert === 'function') {
+            hb.hb_set_invert(hb.hb_subset_input_glyph_set(input));
+          }
+          if (typeof hb.hb_subset_input_unicode_set === 'function' && typeof hb.hb_set_invert === 'function') {
+            hb.hb_set_invert(hb.hb_subset_input_unicode_set(input));
+          }
+        }
+
+        for (const [tag, val] of Object.entries(axesMap)) {
+          if (tag.length === 4) {
+            hb.hb_subset_input_pin_axis_location(input, face, tagToU32(tag), Number(val));
+          }
+        }
+
+        const outFace = hb.hb_subset_or_fail(face, input);
+        hb.hb_subset_input_destroy(input);
+        hb.hb_face_destroy(face);
+        if (!outFace) throw new Error('HarfBuzz instancing returned empty face.');
+
+        const outBlob = hb.hb_face_reference_blob(outFace);
+        const outPtr = hb.hb_blob_get_data(outBlob, 0);
+        const outLen = hb.hb_blob_get_length(outBlob);
+        const result = new Uint8Array(hb.memory.buffer.slice(outPtr, outPtr + outLen));
+        hb.hb_blob_destroy(outBlob);
+        hb.hb_face_destroy(outFace);
+        hb.free(ptr);
+        return result;
+      }
+
       let pyodidePromise = null;
-      function loadFontToolsEngine() {
+      function loadPyodideFallback() {
         if (!pyodidePromise) {
           pyodidePromise = (async () => {
-            statusEl.textContent = 'Loading fontTools engine (first time takes a few seconds)...';
+            statusEl.textContent = 'Loading fontTools fallback engine (first time only)...';
             await new Promise((resolve, reject) => {
               const s = document.createElement('script');
               s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
               s.onload = resolve;
-              s.onerror = () => reject(new Error('Failed to load Pyodide runtime.'));
+              s.onerror = () => reject(new Error('Failed to load Pyodide.'));
               document.head.appendChild(s);
             });
             const py = await window.loadPyodide();
             await py.loadPackage('micropip');
-            await py.runPythonAsync(`
-              import micropip
-              await micropip.install("fonttools")
-            `);
+            await py.runPythonAsync('import micropip\nawait micropip.install("fonttools")');
             return py;
           })();
         }
@@ -973,48 +1223,47 @@
       }
 
       document.getElementById('download-instanced-ttf').addEventListener('click', async () => {
+        const t0 = performance.now();
+        const filename = buildCustomFilename('ttf');
         try {
           const srcBytes = await fetchSourceBytes();
-          const py = await loadFontToolsEngine();
-          statusEl.textContent = 'Generating valid customized TTF font...';
-          py.FS.writeFile('/in.ttf', srcBytes);
-          py.globals.set('AXES_JSON', JSON.stringify(values));
-          py.globals.set('FONT_LABEL', currentFont.name.replace(/\s*\(Imported\)$/, ''));
+          const hb = await getHarfBuzzSubset();
+          let outBytes = null;
 
-          await py.runPythonAsync(`
-            import json
-            from fontTools.ttLib import TTFont
-            from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
+          if (hb) {
+            try {
+              outBytes = instanceWithHarfBuzz(hb, srcBytes, values);
+            } catch {}
+          }
 
-            axes_req = json.loads(AXES_JSON)
-            font = TTFont("/in.ttf")
+          if (!outBytes) {
+            const py = await loadPyodideFallback();
+            statusEl.textContent = 'Building customized TTF...';
+            py.FS.writeFile('/in.ttf', srcBytes);
+            py.globals.set('AXES_JSON', JSON.stringify(values));
+            await py.runPythonAsync(`
+              import json
+              from fontTools.ttLib import TTFont
+              from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
+              axes_req = json.loads(AXES_JSON)
+              font = TTFont("/in.ttf")
+              if "fvar" in font:
+                  limits = {
+                      a.axisTag: max(a.minValue, min(a.maxValue, float(axes_req[a.axisTag])))
+                      for a in font["fvar"].axes if a.axisTag in axes_req
+                  }
+                  if limits:
+                      font = instantiateVariableFont(font, limits, overlap=OverlapMode.KEEP_AND_SET_FLAGS, inplace=False)
+                      if "wght" in limits and "OS/2" in font:
+                          font["OS/2"].usWeightClass = max(100, min(900, int(round(limits["wght"]))))
+              font.save("/out.ttf")
+            `);
+            outBytes = py.FS.readFile('/out.ttf');
+          }
 
-            if "fvar" in font:
-                limits = {}
-                for axis in font["fvar"].axes:
-                    if axis.axisTag in axes_req:
-                        v = float(axes_req[axis.axisTag])
-                        limits[axis.axisTag] = max(axis.minValue, min(axis.maxValue, v))
-                if limits:
-                    font = instantiateVariableFont(
-                        font,
-                        limits,
-                        overlap=OverlapMode.KEEP_AND_SET_FLAGS,
-                        inplace=False,
-                    )
-                    if "wght" in limits and "OS/2" in font:
-                        font["OS/2"].usWeightClass = max(100, min(900, int(round(limits["wght"]))))
-
-            font.save("/out.ttf")
-            # Re-open to verify integrity
-            check = TTFont("/out.ttf")
-            assert "glyf" in check or "CFF " in check or "CFF2" in check
-            check.close()
-          `);
-
-          const outBytes = py.FS.readFile('/out.ttf');
-          triggerDownload(`${currentFont.id}-custom.ttf`, new Blob([outBytes], { type: 'font/ttf' }));
-          statusEl.textContent = 'Customized TTF font generated and downloaded successfully.';
+          triggerDownload(filename, new Blob([outBytes], { type: 'font/ttf' }));
+          const ms = Math.round(performance.now() - t0);
+          statusEl.textContent = `Downloaded ${filename} in ${ms} ms.`;
         } catch (err) {
           statusEl.textContent = `Export failed: ${err.message || err}`;
         }
@@ -1023,8 +1272,9 @@
       document.getElementById('download-variable-ttf').addEventListener('click', async () => {
         try {
           const bytes = await fetchSourceBytes();
-          triggerDownload(`${currentFont.id}-variable.ttf`, new Blob([bytes], { type: 'font/ttf' }));
-          statusEl.textContent = 'Original variable TTF downloaded.';
+          const base = currentFont.name.replace(/\s*\(Imported\)$/, '').replace(/[^a-zA-Z0-9]+/g, '');
+          triggerDownload(`${base}-Variable.ttf`, new Blob([bytes], { type: 'font/ttf' }));
+          statusEl.textContent = `Downloaded ${base}-Variable.ttf.`;
         } catch (err) {
           statusEl.textContent = `Download failed: ${err.message || err}`;
         }
@@ -1033,11 +1283,12 @@
       document.getElementById('download-css').addEventListener('click', () => {
         const fvs = Object.entries(values).map(([k, v]) => `"${k}" ${v}`).join(', ');
         const css = `@font-face {\n  font-family: "${currentFont.name}";\n  src: url("${currentFont.file}") format("truetype");\n}\n\n.custom-typography {\n  font-family: ${currentFont.family};\n  font-size: ${baseSize}px;\n  font-variation-settings: ${fvs};\n  font-synthesis: none;\n}\n`;
-        triggerDownload(`${currentFont.id}-custom.css`, css, 'text/css');
-        statusEl.textContent = 'Custom CSS downloaded.';
+        const filename = buildCustomFilename('css');
+        triggerDownload(filename, css, 'text/css');
+        statusEl.textContent = `Downloaded ${filename}.`;
       });
 
-      /* 4. Theme & 6 Accent Swatches + Dialog */
+      /* 6. Theme, 6 Accent Swatches & Sun <-> Moon Shape-Morphing Spring Engine */
       const root = document.documentElement;
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       let prefs = { theme: systemTheme, accent: 'purple' };
@@ -1052,7 +1303,10 @@
           b.classList.toggle('is-active', b.dataset.pickAccent === prefs.accent)
         );
         try { localStorage.setItem('flextype-prefs', JSON.stringify(prefs)); } catch {}
-        if (animate) setTimeout(() => root.classList.remove('theme-anim'), 330);
+        requestAnimationFrame(() => {
+          document.dispatchEvent(new CustomEvent('site:theme', { detail: { dark: prefs.theme === 'dark' } }));
+          if (animate) setTimeout(() => root.classList.remove('theme-anim'), 330);
+        });
       }
       applyTheme(false);
 
@@ -1062,12 +1316,12 @@
       themeDlg.addEventListener('click', (e) => { if (e.target === themeDlg) themeDlg.close(); });
       document.querySelectorAll('[data-pick-accent]').forEach(b =>
         b.addEventListener('click', () => {
+          triggerHaptic(8, 0);
           prefs.accent = b.dataset.pickAccent;
           applyTheme(true);
         })
       );
 
-      /* 5. True SVG Shape-Morphing Sun <-> Moon Spring Engine (Copied from reference) */
       const themeBtn = document.getElementById('theme-btn');
       const tmSvg = themeBtn?.querySelector('.morph-theme-svg');
       const tmBody = document.getElementById('tm-body');
@@ -1092,8 +1346,7 @@
         const a = R - tipR, b = rCut + tipR;
         const fx = (d * d + a * a - b * b) / (2 * d);
         const fy = Math.sqrt(a * a - fx * fx);
-        const angOut = Math.atan2(fy, fx);
-        const angIn = Math.atan2(fy, fx - d);
+        const angOut = Math.atan2(fy, fx), angIn = Math.atan2(fy, fx - d);
         const tx = d + rCut * Math.cos(angIn), ty = rCut * Math.sin(angIn);
         const aFilIn = Math.atan2(ty - fy, tx - fx);
         let da = ((angOut - aFilIn) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
@@ -1145,9 +1398,7 @@
         if (!tmBody) return;
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
         const smooth = (t) => t * t * (3 - 2 * t);
-        if (tmSvg) {
-          tmSvg.style.transform = `translate3d(0, ${clamp(dipY, -1.2, 2.2).toFixed(2)}px, 0) scale(${clamp(scale, 0.80, 1.18).toFixed(4)})`;
-        }
+        if (tmSvg) tmSvg.style.transform = `translate3d(0, ${clamp(dipY, -1.2, 2.2).toFixed(2)}px, 0) scale(${clamp(scale, 0.80, 1.18).toFixed(4)})`;
         const m = clamp(p, -0.12, 1.12);
         const curPts = new Array(TM_N);
         for (let i = 0; i < TM_N; i++) {
@@ -1168,14 +1419,10 @@
         for (let i = 0; i < tmRayRects.length; i++) {
           const rc = tmRayRects[i];
           if (thick <= 0.08) {
-            rc.style.opacity = '0';
-            rc.setAttribute('width', '0');
-            rc.setAttribute('height', '0');
+            rc.style.opacity = '0'; rc.setAttribute('width', '0'); rc.setAttribute('height', '0');
           } else {
-            const deg = TM_ANGLES[i] + rayRotDeg;
-            const rad = deg * Math.PI / 180;
-            const cx = 12 + Math.cos(rad) * orbitMid;
-            const cy = 12 + Math.sin(rad) * orbitMid;
+            const deg = TM_ANGLES[i] + rayRotDeg, rad = deg * Math.PI / 180;
+            const cx = 12 + Math.cos(rad) * orbitMid, cy = 12 + Math.sin(rad) * orbitMid;
             rc.style.opacity = String(Math.min(1, s * 2.2));
             rc.setAttribute('x', (-pillLen / 2).toFixed(2));
             rc.setAttribute('y', (-thick / 2).toFixed(2));
@@ -1216,45 +1463,14 @@
         prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
         applyTheme(true);
         tmTarget = prefs.theme === 'dark' ? 0 : 1;
-        if (reduceMotion) {
-          tmP = tmTarget;
-          renderSunMoon(tmP, 0, 1);
-        } else {
+        if (reduceMotion) { tmP = tmTarget; renderSunMoon(tmP, 0, 1); }
+        else {
           tmDipV = 28; tmScale = 0.86; tmScaleV = 2.6;
-          if (!tmRaf) {
-            tmLast = performance.now();
-            tmRaf = requestAnimationFrame(stepSunMoon);
-          }
+          if (!tmRaf) { tmLast = performance.now(); tmRaf = requestAnimationFrame(stepSunMoon); }
         }
       });
 
-      /* 6. Scroll-Driven Polar Ambient Blobs & Reveal */
-      function buildBlob(lobes, amp, phase) {
-        const pts = 72, coords = [];
-        for (let i = 0; i < pts; i++) {
-          const t = (Math.PI * 2 * i) / pts;
-          const r = 0.94 * (1 + amp * Math.cos(lobes * (t + phase))) / (1 + amp);
-          coords.push([r * Math.cos(t), r * Math.sin(t)]);
-        }
-        let d = `M${coords[0][0].toFixed(3)},${coords[0][1].toFixed(3)}`;
-        for (let i = 0; i < pts; i++) {
-          const a = coords[(i + pts - 1) % pts], b = coords[i], c = coords[(i + 1) % pts], e = coords[(i + 2) % pts];
-          d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(3)},${(b[1] + (c[1] - a[1]) / 6).toFixed(3)} ` +
-               `${(c[0] - (e[0] - b[0]) / 6).toFixed(3)},${(c[1] - (e[1] - b[1]) / 6).toFixed(3)} ` +
-               `${c[0].toFixed(3)},${c[1].toFixed(3)}`;
-        }
-        return d + 'Z';
-      }
-      const ambA = document.getElementById('amb-path-a');
-      const ambB = document.getElementById('amb-path-b');
-      function paintAmbient() {
-        const y = window.scrollY || 0;
-        ambA.setAttribute('d', buildBlob(8, 0.1, y * 0.002));
-        ambB.setAttribute('d', buildBlob(6, 0.12, -y * 0.002));
-      }
-      paintAmbient();
-      if (!reduceMotion) window.addEventListener('scroll', paintAmbient, { passive: true });
-
+      /* 7. Scroll Reveal & Pause When Tab Hidden (Copied from reference) */
       const io = new IntersectionObserver((entries) => {
         entries.forEach((en) => {
           if (en.isIntersecting) {
@@ -1262,8 +1478,15 @@
             io.unobserve(en.target);
           }
         });
-      }, { threshold: 0.08 });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
       document.querySelectorAll('.fx-reveal').forEach((el) => io.observe(el));
+
+      const setPagePaused = (paused) => document.documentElement.classList.toggle('page-paused', paused);
+      document.addEventListener('visibilitychange', () => setPagePaused(document.hidden));
+      window.addEventListener('pagehide', () => setPagePaused(true));
+      window.addEventListener('blur', () => setPagePaused(true));
+      window.addEventListener('pageshow', () => setPagePaused(false));
+      window.addEventListener('focus', () => setPagePaused(false));
 
       async function boot() {
         try {
@@ -1280,6 +1503,9 @@
         resetValues();
         renderFontSelect();
         renderSliders();
+        // Warm up HarfBuzz WASM in background so first export is instant
+        if ('requestIdleCallback' in window) requestIdleCallback(() => getHarfBuzzSubset(), { timeout: 2500 });
+        else setTimeout(() => getHarfBuzzSubset(), 600);
       }
       boot();
     })();
