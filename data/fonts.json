@@ -1502,6 +1502,20 @@
           "step": 0.05
         }
       }
+    },
+    {
+      "id": "alkatra",
+      "name": "Alkatra",
+      "family": "\"Alkatra\", system-ui, -apple-system, sans-serif",
+      "file": "assets/fonts/Alkatra-VariableFont_wght.ttf",
+      "axes": {
+        "wght": {
+          "min": 400,
+          "max": 700,
+          "default": 400,
+          "step": 1
+        }
+      }
     }
   ]
 }
