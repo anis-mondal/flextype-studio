@@ -302,5 +302,9 @@
   "bitcountgriddouble": {
     "id": "bitcount-grid-double",
     "url": "assets/fonts/previews/bitcount-grid-double.woff2"
+  },
+  "alkatra": {
+    "id": "alkatra",
+    "url": "assets/fonts/previews/alkatra.woff2"
   }
 }
