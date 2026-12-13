@@ -298,5 +298,9 @@
   "unbounded": {
     "id": "unbounded",
     "url": "assets/fonts/previews/unbounded.woff2"
+  },
+  "bitcountgriddouble": {
+    "id": "bitcount-grid-double",
+    "url": "assets/fonts/previews/bitcount-grid-double.woff2"
   }
 }
