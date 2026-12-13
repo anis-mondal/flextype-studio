@@ -264,6 +264,7 @@ jobs:
           else:
               print("No new unregistered variable fonts found in assets/fonts/.")
 
+      
       - name: Commit updated data/fonts.json
         run: |
           git config user.name "github-actions[bot]"
@@ -271,7 +272,14 @@ jobs:
           git add data/fonts.json
           if git diff --cached --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "feat(fonts): auto-register newly uploaded variable fonts"
-            git push
+            exit 0
           fi
+          git commit -m "feat(fonts): auto-register newly uploaded variable fonts"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
